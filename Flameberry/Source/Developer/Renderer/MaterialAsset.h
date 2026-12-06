@@ -9,6 +9,12 @@ namespace Flameberry {
 		glm::vec3 Albedo;
 		float Roughness, Metallic, EmissiveFactor;
 		FBoolean UseAlbedoMap, UseNormalMap, UseRoughnessMap, UseAmbientMap, UseMetallicMap, UseDisplacementMap;
+
+		// Parallax occlusion mapping with the displacement map. It suits tiled textures, but not texture atlases (like the
+		// ones of scanned meshes), as it samples across unrelated parts of the texture there.
+		FBoolean EnableParallaxMapping = FFalse;
+		// How deep the displacement map goes, in texture coordinate units
+		float ParallaxHeightScale = 0.02f;
 	};
 
 	// This class is basically a wrapper for the `Material` class to add utilities for using Materials for Meshes
@@ -50,6 +56,12 @@ namespace Flameberry {
 		bool IsUsingDisplacementMap() const {
 			return m_MaterialRef->GetUniformDataReferenceAs<MaterialStructGPURepresentation>().UseDisplacementMap;
 		}
+		bool IsParallaxMappingEnabled() const {
+			return m_MaterialRef->GetUniformDataReferenceAs<MaterialStructGPURepresentation>().EnableParallaxMapping;
+		}
+		float GetParallaxHeightScale() const {
+			return m_MaterialRef->GetUniformDataReferenceAs<MaterialStructGPURepresentation>().ParallaxHeightScale;
+		}
 
 		// Setters
 		void SetName(const char* name) { m_Name = name; }
@@ -83,6 +95,13 @@ namespace Flameberry {
 		}
 		void SetUseDisplacementMap(bool value) {
 			m_MaterialRef->GetUniformDataReferenceAs<MaterialStructGPURepresentation>().UseDisplacementMap = (FBoolean)value;
+		}
+		void SetParallaxMappingEnabled(bool value) {
+			m_MaterialRef->GetUniformDataReferenceAs<MaterialStructGPURepresentation>().EnableParallaxMapping =
+				(FBoolean)value;
+		}
+		void SetParallaxHeightScale(float heightScale) {
+			m_MaterialRef->GetUniformDataReferenceAs<MaterialStructGPURepresentation>().ParallaxHeightScale = heightScale;
 		}
 
 		void SetAlbedoMap(AssetHandle handle);

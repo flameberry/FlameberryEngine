@@ -119,6 +119,26 @@ namespace Flameberry {
 					if (DrawMapControls("Displacement Map", (bool&)uniformDataRef.UseDisplacementMap, mapHandle))
 						m_EditingContext->SetDisplacementMap(mapHandle);
 
+					// Parallax mapping is one way of using the displacement map
+					if (uniformDataRef.UseDisplacementMap) {
+						UI::TableKeyElement("Parallax Mapping");
+						ImGui::Checkbox("##ParallaxMapping", (bool*)&uniformDataRef.EnableParallaxMapping);
+						m_IsMaterialEdited = m_IsMaterialEdited || ImGui::IsItemDeactivatedAfterEdit();
+						if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
+							ImGui::SetTooltip("Fakes depth using the displacement map. Suits tiled textures, but not the "
+							                  "texture atlases of scanned meshes, where it smears across unrelated parts");
+
+						if (uniformDataRef.EnableParallaxMapping) {
+							FBY_UI_TABLE_ELEMENT_WIDTH_MAX(
+								"Parallax Scale",
+								ImGui::DragFloat(
+									"##ParallaxHeightScale", &uniformDataRef.ParallaxHeightScale, 0.001f, 0.0f, 0.2f, "%.3f"
+								)
+							);
+							m_IsMaterialEdited = m_IsMaterialEdited || ImGui::IsItemDeactivatedAfterEdit();
+						}
+					}
+
 					ImGui::PushItemWidth(-1.0f);
 
 					glm::vec3 displayAlbedo = glm::pow(uniformDataRef.Albedo, glm::vec3(1.0f / 2.2f));

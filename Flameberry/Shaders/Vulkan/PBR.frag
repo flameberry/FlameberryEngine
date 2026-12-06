@@ -86,6 +86,10 @@ layout(push_constant) uniform MeshData {
     float u_EmissiveFactor;
 
     uint  u_UseAlbedoMap, u_UseNormalMap, u_UseRoughnessMap, u_UseAmbientMap, u_UseMetallicMap, u_UseDisplacementMap;
+
+    // Parallax occlusion mapping with the displacement map, and how deep it goes in texture coordinate units
+    uint  u_EnableParallaxMapping;
+    float u_ParallaxHeightScale;
 };
 
 // Globals
@@ -495,7 +499,7 @@ vec3 PBR_TotalLight(SampledSurfaceProps surfaceProps)
 }
 
 vec2 CalculateDisplacedTextureCoordsForParallaxOcclusionMapping(vec2 dx, vec2 dy) {
-	const float heightScale = 0.02f;
+	const float heightScale = u_ParallaxHeightScale;
 
 	mat3 worldToTangent = transpose(v_TBNMatrix);
 	vec3 viewDir = normalize(worldToTangent * (u_SceneData.CameraPosition - v_WorldSpacePosition));
@@ -534,7 +538,8 @@ void main()
 	// Taken here, where every pixel of the 2x2 quad runs the same code, and from the undisplaced coordinates, which are smooth
 	const vec2 dx = dFdx(v_TextureCoords), dy = dFdy(v_TextureCoords);
 
-	vec2 displacedTextureCoords = u_UseDisplacementMap == 1 ? CalculateDisplacedTextureCoordsForParallaxOcclusionMapping(dx, dy) : v_TextureCoords;
+	const bool useParallaxMapping = u_UseDisplacementMap == 1 && u_EnableParallaxMapping == 1;
+	vec2 displacedTextureCoords = useParallaxMapping ? CalculateDisplacedTextureCoordsForParallaxOcclusionMapping(dx, dy) : v_TextureCoords;
 
 	SampledSurfaceProps surfaceProps;
 	surfaceProps.Albedo = SampleAlbedo(displacedTextureCoords, dx, dy);

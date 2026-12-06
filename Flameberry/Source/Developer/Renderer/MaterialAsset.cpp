@@ -114,6 +114,8 @@ namespace Flameberry {
 		out << YAML::Key << "UseDisplacementMap" << YAML::Value
 		    << (bool)materialAsset->m_MaterialRef->Get<uint32_t>("u_UseDisplacementMap");
 		out << YAML::Key << "DisplacementMap" << YAML::Value << materialAsset->m_DisplacementMap;
+		out << YAML::Key << "ParallaxMapping" << YAML::Value << materialAsset->IsParallaxMappingEnabled();
+		out << YAML::Key << "ParallaxHeightScale" << YAML::Value << materialAsset->GetParallaxHeightScale();
 		out << YAML::EndMap;
 
 		std::ofstream fout(path);
@@ -146,8 +148,10 @@ namespace Flameberry {
 		materialAsset->SetUseAmbientMap(root["UseAmbientMap"].as<bool>());
 		materialAsset->SetUseMetallicMap(root["UseMetallicMap"].as<bool>());
 
-		// Older material files don't have the displacement map
+		// Older material files don't have the displacement map and parallax mapping settings
 		materialAsset->SetUseDisplacementMap(root["UseDisplacementMap"].as<bool>(false));
+		materialAsset->SetParallaxMappingEnabled(root["ParallaxMapping"].as<bool>(false));
+		materialAsset->SetParallaxHeightScale(root["ParallaxHeightScale"].as<float>(0.02f));
 
 		// TODO: Batch update the descriptor set of `m_MaterialRef`
 		if (auto mapHandle = root["AlbedoMap"].as<AssetHandle>(); AssetManager::IsAssetHandleValid(mapHandle))
