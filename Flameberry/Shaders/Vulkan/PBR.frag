@@ -118,7 +118,7 @@ vec3 SampleNormal()
 
 float SampleRoughness()
 {
-    if (u_UseRoughnessMap == 1) return texture(u_RoughnessMapSampler, v_TextureCoords).x;
+    if (u_UseRoughnessMap == 1) return texture(u_RoughnessMapSampler, v_TextureCoords).g;
     return u_Roughness;
 }
 
@@ -130,7 +130,7 @@ float SampleAmbient()
 
 float SampleMetallic()
 {
-    if (u_UseMetallicMap == 1) return texture(u_MetallicMapSampler, v_TextureCoords).x;
+    if (u_UseMetallicMap == 1) return texture(u_MetallicMapSampler, v_TextureCoords).b;
     return u_Metallic;
 }
 
