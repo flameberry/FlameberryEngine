@@ -21,6 +21,10 @@ namespace Flameberry {
 			sizeof(MaterialStructGPURepresentation), m_MaterialRef->GetUniformDataSize()
 		);
 
+		// The push constant data is allocated uninitialized, so start from known values: zero, apart from the defaults
+		// given in the struct. Otherwise settings that aren't set explicitly (like by the mesh importer) are garbage.
+		GetMaterialDataRef() = MaterialStructGPURepresentation{};
+
 		// This is annoying to do, otherwise Vulkan complains about no vkUpdateDescriptorSet called on certain bindings
 		m_MaterialRef->Set(
 			"u_AlbedoMapSampler", Texture2D::GetEmptyImage(), Texture2D::GetDefaultSampler(),
