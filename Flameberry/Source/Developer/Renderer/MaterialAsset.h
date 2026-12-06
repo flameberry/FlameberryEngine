@@ -110,5 +110,4 @@ namespace Flameberry {
 		static void Serialize(const Ref<MaterialAsset>& material, const std::filesystem::path& path);
 		static Ref<MaterialAsset> Deserialize(const std::filesystem::path& path);
 	};
-
 }
