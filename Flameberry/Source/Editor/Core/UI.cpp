@@ -304,8 +304,9 @@ namespace Flameberry::UI {
 		ImGui::TableNextRow();
 		ImGui::TableNextColumn();
 
+		// Labels longer than the column wrap onto the next line, instead of being cut off
 		ImGui::AlignTextToFramePadding();
-		ImGui::Text("%s", label);
+		ImGui::TextWrapped("%s", label);
 		ImGui::TableNextColumn();
 	}
 
