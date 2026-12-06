@@ -1,5 +1,6 @@
 #include "ImGuiLayer.h"
 
+#include <filesystem>
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_vulkan.h>
@@ -16,7 +17,10 @@
 
 namespace Flameberry {
 
-	constexpr static const char* s_ImGuiLayoutPath = FBY_PROJECT_DIR "Flameberry/Config/Layouts/BaseEditorLayout.ini";
+	// The default layout, which is kept in the repository and only ever read
+	constexpr static const char* s_BaseLayoutPath = FBY_PROJECT_DIR "Flameberry/Config/Layouts/BaseEditorLayout.ini";
+	// The layout as it was last left, saved on exit and ignored by git
+	constexpr static const char* s_UserLayoutPath = FBY_PROJECT_DIR "Flameberry/Config/Layouts/UserEditorLayout.ini";
 
 	ImGuiLayer::ImGuiLayer() {}
 
@@ -70,7 +74,7 @@ namespace Flameberry {
 
 		// ImGui layout save location
 		io.IniFilename = nullptr;
-		ImGui::LoadIniSettingsFromDisk(s_ImGuiLayoutPath);
+		ImGui::LoadIniSettingsFromDisk(std::filesystem::exists(s_UserLayoutPath) ? s_UserLayoutPath : s_BaseLayoutPath);
 
 		const auto& device = VulkanContext::GetCurrentDevice();
 		SwapChainDetails vk_swap_chain_details = RenderCommand::GetSwapChainDetails(
@@ -139,7 +143,7 @@ namespace Flameberry {
 
 	void ImGuiLayer::OnDestroy() {
 		// Saving ImGui Layout
-		ImGui::SaveIniSettingsToDisk(s_ImGuiLayoutPath);
+		ImGui::SaveIniSettingsToDisk(s_UserLayoutPath);
 
 		ImGui_ImplVulkan_Shutdown();
 		ImGui_ImplGlfw_Shutdown();

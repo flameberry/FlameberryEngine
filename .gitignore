@@ -94,3 +94,6 @@ SandboxProject/Intermediate/AssetRegistry.yaml
 
 # Personal planning notes
 roadmap/
+
+# Editor layout saved on exit (the default one is Flameberry/Config/Layouts/BaseEditorLayout.ini)
+Flameberry/Config/Layouts/UserEditorLayout.ini
