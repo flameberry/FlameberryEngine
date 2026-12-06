@@ -116,7 +116,7 @@ namespace Flameberry {
 				VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT,   // VkPipelineStageFlags       dstStageMask
 				VK_ACCESS_SHADER_READ_BIT,                    // VkAccessFlags              srcAccessMask
 				VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, // VkAccessFlags              dstAccessMask
-				VK_DEPENDENCY_BY_REGION_BIT                   // VkDependencyFlags          dependencyFlags
+				0                                             // VkDependencyFlags          dependencyFlags
 			},
 			{
 				0,                                            // uint32_t                   srcSubpass
@@ -125,7 +125,7 @@ namespace Flameberry {
 				VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,        // VkPipelineStageFlags       dstStageMask
 				VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, // VkAccessFlags              srcAccessMask
 				VK_ACCESS_SHADER_READ_BIT,                    // VkAccessFlags              dstAccessMask
-				VK_DEPENDENCY_BY_REGION_BIT                   // VkDependencyFlags          dependencyFlags
+				0                                             // VkDependencyFlags          dependencyFlags
 			}
 		};
 
@@ -133,6 +133,14 @@ namespace Flameberry {
 			shadowMapRenderPassSpec.TargetFramebuffers[i] = CreateRef<Framebuffer>(shadowMapFramebufferSpec);
 
 		m_ShadowMapRenderPass = CreateRef<RenderPass>(shadowMapRenderPassSpec);
+
+		// The geometry pass samples the shadow map every frame, but the shadow pass (the only thing that transitions
+		// it) is skipped when there's no directional light or shadows are disabled. Put every cascade layer in the
+		// layout the descriptor expects up front so it's always valid to sample.
+		for (const auto& framebuffer : shadowMapRenderPassSpec.TargetFramebuffers)
+			framebuffer->GetDepthAndOrStencilAttachment()->TransitionLayout(
+				VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_DEPTH_BIT
+			);
 
 		// Shadow Map Pipeline ----------------------------------------------------------------------------
 		auto bufferSize = sizeof(glm::mat4) * SceneRendererSettings::CascadeCount;
@@ -296,7 +304,7 @@ namespace Flameberry {
 				VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT
 			        | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT
 			        | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, // VkAccessFlags              dstAccessMask
-				VK_DEPENDENCY_BY_REGION_BIT                         // VkDependencyFlags          dependencyFlags
+				0                                                   // VkDependencyFlags          dependencyFlags
 			},
 			{
 				0,                   // uint32_t                   srcSubpass
@@ -988,6 +996,19 @@ namespace Flameberry {
 				}
 			}
 			m_ShadowMapRenderPass->End();
+
+			// MoltenVK doesn't enforce the render pass's external dependency for the sampled shadow map,
+			// so make the handoff explicit. Without this, geometry-pass tiles can sample a stale shadow map.
+			Renderer::Submit([](VkCommandBuffer cmdBuffer, uint32_t) {
+				VkMemoryBarrier barrier{ .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+				                         .srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT,
+				                         .dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT };
+
+				vkCmdPipelineBarrier(
+					cmdBuffer, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &barrier, 0,
+					nullptr, 0, nullptr
+				);
+			});
 		}
 
 		/////////////////////////////////////////////////////////////////////////////////////////////////////////
