@@ -115,6 +115,10 @@ namespace Flameberry {
 					if (DrawMapControls("Metallic Map", (bool&)uniformDataRef.UseMetallicMap, mapHandle))
 						m_EditingContext->SetMetallicMap(mapHandle);
 
+					mapHandle = m_EditingContext->m_DisplacementMap;
+					if (DrawMapControls("Displacement Map", (bool&)uniformDataRef.UseDisplacementMap, mapHandle))
+						m_EditingContext->SetDisplacementMap(mapHandle);
+
 					ImGui::PushItemWidth(-1.0f);
 
 					glm::vec3 displayAlbedo = glm::pow(uniformDataRef.Albedo, glm::vec3(1.0f / 2.2f));

@@ -8,7 +8,7 @@ namespace Flameberry {
 	struct MaterialStructGPURepresentation {
 		glm::vec3 Albedo;
 		float Roughness, Metallic, EmissiveFactor;
-		FBoolean UseAlbedoMap, UseNormalMap, UseRoughnessMap, UseAmbientMap, UseMetallicMap;
+		FBoolean UseAlbedoMap, UseNormalMap, UseRoughnessMap, UseAmbientMap, UseMetallicMap, UseDisplacementMap;
 	};
 
 	// This class is basically a wrapper for the `Material` class to add utilities for using Materials for Meshes
@@ -47,6 +47,9 @@ namespace Flameberry {
 		bool IsUsingMetallicMap() const {
 			return m_MaterialRef->GetUniformDataReferenceAs<MaterialStructGPURepresentation>().UseMetallicMap;
 		}
+		bool IsUsingDisplacementMap() const {
+			return m_MaterialRef->GetUniformDataReferenceAs<MaterialStructGPURepresentation>().UseDisplacementMap;
+		}
 
 		// Setters
 		void SetName(const char* name) { m_Name = name; }
@@ -78,12 +81,16 @@ namespace Flameberry {
 		void SetUseMetallicMap(bool value) {
 			m_MaterialRef->GetUniformDataReferenceAs<MaterialStructGPURepresentation>().UseMetallicMap = (FBoolean)value;
 		}
+		void SetUseDisplacementMap(bool value) {
+			m_MaterialRef->GetUniformDataReferenceAs<MaterialStructGPURepresentation>().UseDisplacementMap = (FBoolean)value;
+		}
 
 		void SetAlbedoMap(AssetHandle handle);
 		void SetNormalMap(AssetHandle handle);
 		void SetRoughnessMap(AssetHandle handle);
 		void SetAmbientMap(AssetHandle handle);
 		void SetMetallicMap(AssetHandle handle);
+		void SetDisplacementMap(AssetHandle handle);
 
 		FBY_DECLARE_ASSET_TYPE(AssetType::Material);
 
@@ -99,7 +106,7 @@ namespace Flameberry {
 		Ref<Material> m_MaterialRef;
 
 		// These textures are later then sent to the underlying `__Material` ref, i.e. `m_MaterialRef`
-		AssetHandle m_AlbedoMap, m_NormalMap, m_RoughnessMap, m_AmbientMap, m_MetallicMap;
+		AssetHandle m_AlbedoMap, m_NormalMap, m_RoughnessMap, m_AmbientMap, m_MetallicMap, m_DisplacementMap;
 
 		friend class MaterialAssetSerializer;
 		friend class MaterialEditorPanel;

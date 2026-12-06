@@ -42,6 +42,10 @@ namespace Flameberry {
 			"u_MetallicMapSampler", Texture2D::GetEmptyImage(), Texture2D::GetDefaultSampler(),
 			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
 		);
+		m_MaterialRef->Set(
+			"u_DisplacementMapSampler", Texture2D::GetEmptyImage(), Texture2D::GetDefaultSampler(),
+			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+		);
 	}
 
 	void MaterialAsset::SetAlbedoMap(AssetHandle handle) {
@@ -74,6 +78,12 @@ namespace Flameberry {
 		m_MaterialRef->Set("u_MetallicMapSampler", map);
 	}
 
+	void MaterialAsset::SetDisplacementMap(AssetHandle handle) {
+		m_DisplacementMap = handle;
+		Ref<Texture2D> map = AssetManager::GetAsset<Texture2D>(handle);
+		m_MaterialRef->Set("u_DisplacementMapSampler", map);
+	}
+
 	void MaterialAssetSerializer::Serialize(const Ref<MaterialAsset>& materialAsset, const std::filesystem::path& path) {
 		YAML::Emitter out;
 		out << YAML::BeginMap;
@@ -101,6 +111,9 @@ namespace Flameberry {
 		out << YAML::Key << "UseMetallicMap" << YAML::Value
 		    << (bool)materialAsset->m_MaterialRef->Get<uint32_t>("u_UseMetallicMap");
 		out << YAML::Key << "MetallicMap" << YAML::Value << materialAsset->m_MetallicMap;
+		out << YAML::Key << "UseDisplacementMap" << YAML::Value
+		    << (bool)materialAsset->m_MaterialRef->Get<uint32_t>("u_UseDisplacementMap");
+		out << YAML::Key << "DisplacementMap" << YAML::Value << materialAsset->m_DisplacementMap;
 		out << YAML::EndMap;
 
 		std::ofstream fout(path);
@@ -133,6 +146,9 @@ namespace Flameberry {
 		materialAsset->SetUseAmbientMap(root["UseAmbientMap"].as<bool>());
 		materialAsset->SetUseMetallicMap(root["UseMetallicMap"].as<bool>());
 
+		// Older material files don't have the displacement map
+		materialAsset->SetUseDisplacementMap(root["UseDisplacementMap"].as<bool>(false));
+
 		// TODO: Batch update the descriptor set of `m_MaterialRef`
 		if (auto mapHandle = root["AlbedoMap"].as<AssetHandle>(); AssetManager::IsAssetHandleValid(mapHandle))
 			materialAsset->SetAlbedoMap(mapHandle);
@@ -148,6 +164,11 @@ namespace Flameberry {
 
 		if (auto mapHandle = root["MetallicMap"].as<AssetHandle>(); AssetManager::IsAssetHandleValid(mapHandle))
 			materialAsset->SetMetallicMap(mapHandle);
+
+		if (const YAML::Node mapNode = root["DisplacementMap"]) {
+			if (auto mapHandle = mapNode.as<AssetHandle>(); AssetManager::IsAssetHandleValid(mapHandle))
+				materialAsset->SetDisplacementMap(mapHandle);
+		}
 
 		return materialAsset;
 	}

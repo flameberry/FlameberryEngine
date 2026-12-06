@@ -75,6 +75,7 @@ layout(set = 4, binding = 1) uniform sampler2D u_NormalMapSampler;
 layout(set = 4, binding = 2) uniform sampler2D u_RoughnessMapSampler;
 layout(set = 4, binding = 3) uniform sampler2D u_AmbientMapSampler;
 layout(set = 4, binding = 4) uniform sampler2D u_MetallicMapSampler;
+layout(set = 4, binding = 5) uniform sampler2D u_DisplacementMapSampler;
 
 // This is the push constant that is exposed to Material class
 // How do we decide that? The classes which are not marked by _FBY_ prefix are exposed to the Material class
@@ -84,7 +85,7 @@ layout(push_constant) uniform MeshData {
     float u_Metallic;
     float u_EmissiveFactor;
 
-    uint  u_UseAlbedoMap, u_UseNormalMap, u_UseRoughnessMap, u_UseAmbientMap, u_UseMetallicMap;
+    uint  u_UseAlbedoMap, u_UseNormalMap, u_UseRoughnessMap, u_UseAmbientMap, u_UseMetallicMap, u_UseDisplacementMap;
 };
 
 // Globals
@@ -100,38 +101,46 @@ struct SampledSurfaceProps {
 	float Roughness, Metallic, Ambient;
 };
 
-vec3 SampleAlbedo()
+// The Sample* functions take the screen-space derivatives (dx, dy) of the undisplaced texture coordinates to select the
+// mip level, as the parallax-displaced coordinates jump between neighbouring pixels along steep edges
+vec3 SampleAlbedo(vec2 textureCoords, vec2 dx, vec2 dy)
 {
-    if (u_UseAlbedoMap == 1) return texture(u_AlbedoMapSampler, v_TextureCoords).xyz;
+    if (u_UseAlbedoMap == 1) return textureGrad(u_AlbedoMapSampler, textureCoords, dx, dy).xyz;
     return u_Albedo;
 }
 
-vec3 SampleNormal()
+vec3 SampleNormal(vec2 textureCoords, vec2 dx, vec2 dy)
 {
     if (u_UseNormalMap == 1)
 	{
-        vec3 rgbNormal = texture(u_NormalMapSampler, v_TextureCoords).rgb * 2.0f - 1.003921568627451f;
+        vec3 rgbNormal = textureGrad(u_NormalMapSampler, textureCoords, dx, dy).rgb * 2.0f - 1.003921568627451f;
         return normalize(v_TBNMatrix * normalize(rgbNormal));
     }
     return normalize(v_Normal);
 }
 
-float SampleRoughness()
+float SampleRoughness(vec2 textureCoords, vec2 dx, vec2 dy)
 {
-    if (u_UseRoughnessMap == 1) return texture(u_RoughnessMapSampler, v_TextureCoords).g;
+    if (u_UseRoughnessMap == 1) return textureGrad(u_RoughnessMapSampler, textureCoords, dx, dy).g;
     return u_Roughness;
 }
 
-float SampleAmbient()
+float SampleAmbient(vec2 textureCoords, vec2 dx, vec2 dy)
 {
-    if (u_UseAmbientMap == 1) return texture(u_AmbientMapSampler, v_TextureCoords).x;
+    if (u_UseAmbientMap == 1) return textureGrad(u_AmbientMapSampler, textureCoords, dx, dy).x;
     return 1.0;
 }
 
-float SampleMetallic()
+float SampleMetallic(vec2 textureCoords, vec2 dx, vec2 dy)
 {
-    if (u_UseMetallicMap == 1) return texture(u_MetallicMapSampler, v_TextureCoords).b;
+    if (u_UseMetallicMap == 1) return textureGrad(u_MetallicMapSampler, textureCoords, dx, dy).b;
     return u_Metallic;
+}
+
+float SampleDisplacement(vec2 textureCoords, vec2 dx, vec2 dy)
+{
+    if (u_UseDisplacementMap == 1) return textureGrad(u_DisplacementMapSampler, textureCoords, dx, dy).x;
+    return 0.0;
 }
 
 vec2 VogelDiskSample(uint sampleIndex, uint sampleCount, float phi)
@@ -485,14 +494,54 @@ vec3 PBR_TotalLight(SampledSurfaceProps surfaceProps)
     return totalLight + ambient;
 }
 
+vec2 CalculateDisplacedTextureCoordsForParallaxOcclusionMapping(vec2 dx, vec2 dy) {
+	const float heightScale = 0.02f;
+
+	mat3 worldToTangent = transpose(v_TBNMatrix);
+	vec3 viewDir = normalize(worldToTangent * (u_SceneData.CameraPosition - v_WorldSpacePosition));
+	vec2 p = viewDir.xy / viewDir.z * heightScale;
+
+	const float minLayers = 8.0;
+	const float maxLayers = 32.0;
+	float numLayers = mix(maxLayers, minLayers, max(dot(vec3(0.0, 0.0, 1.0), viewDir), 0.0));  
+	vec2 deltaTextureCoords = p / numLayers;
+
+	float layerDepth = 1.0 / numLayers;
+	float currLayerDepth = 0.0;
+
+	vec2 currTextureCoords = v_TextureCoords;
+	float currDisplacementMapValue = 1.0 - textureGrad(u_DisplacementMapSampler, currTextureCoords, dx, dy).r;
+	float prevDisplacementMapValue = currDisplacementMapValue;
+
+	while (currLayerDepth < currDisplacementMapValue) {
+		prevDisplacementMapValue = currDisplacementMapValue;
+		currTextureCoords -= deltaTextureCoords;
+		currDisplacementMapValue = 1.0 - textureGrad(u_DisplacementMapSampler, currTextureCoords, dx, dy).r;
+		currLayerDepth += layerDepth;
+	}
+
+	vec2 prevTextureCoords = currTextureCoords + deltaTextureCoords;
+	float afterDepth = currDisplacementMapValue - currLayerDepth;
+	float beforeDepth = prevDisplacementMapValue - (currLayerDepth - layerDepth);
+	float weight = afterDepth / (afterDepth - beforeDepth);
+
+	vec2 finalTextureCoords = prevTextureCoords * weight + currTextureCoords * (1.0 - weight);
+	return finalTextureCoords;
+}
+
 void main()
 {
+	// Taken here, where every pixel of the 2x2 quad runs the same code, and from the undisplaced coordinates, which are smooth
+	const vec2 dx = dFdx(v_TextureCoords), dy = dFdy(v_TextureCoords);
+
+	vec2 displacedTextureCoords = u_UseDisplacementMap == 1 ? CalculateDisplacedTextureCoordsForParallaxOcclusionMapping(dx, dy) : v_TextureCoords;
+
 	SampledSurfaceProps surfaceProps;
-	surfaceProps.Albedo = SampleAlbedo();
-	surfaceProps.Normal = SampleNormal();
-	surfaceProps.Roughness = SampleRoughness();
-	surfaceProps.Metallic = SampleMetallic();
-	surfaceProps.Ambient = SampleAmbient();
+	surfaceProps.Albedo = SampleAlbedo(displacedTextureCoords, dx, dy);
+	surfaceProps.Normal = SampleNormal(displacedTextureCoords, dx, dy);
+	surfaceProps.Roughness = SampleRoughness(displacedTextureCoords, dx, dy);
+	surfaceProps.Metallic = SampleMetallic(displacedTextureCoords, dx, dy);
+	surfaceProps.Ambient = SampleAmbient(displacedTextureCoords, dx, dy);
 
     vec3 intermediateColor = PBR_TotalLight(surfaceProps);
 
