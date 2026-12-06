@@ -45,8 +45,7 @@ namespace Flameberry {
 		// Calculate the image size manually
 		const float imageSize = 4 * width * height * bytesPerChannel;
 
-		// This will store the flat equirectangular image which will only be used to create the necessary cubemaps for
-		// IBL
+		// This will store the flat equirectangular image which will only be used to create the necessary cubemaps for IBL
 		Ref<Image> equirectangularImage;
 		{
 			// Create a Vulkan Image based on the pixel data we loaded using stbi_image
@@ -107,7 +106,7 @@ namespace Flameberry {
 			// Storage Image for the compute shaders to store data from equirectangular map
 			// Sampled by the PBR fragment shader for rendering
 			imageSpec.Usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT
-				| VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+			    | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 			// Important flag to ensure that we can sample the image as a cube
 			imageSpec.Flags = VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
 			imageSpec.MipLevels = mipLevels;

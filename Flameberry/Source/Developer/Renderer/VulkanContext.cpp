@@ -1,5 +1,6 @@
 #include "VulkanContext.h"
 
+#include <cstdlib>
 #include <set>
 #include <map>
 #include <string>
@@ -31,6 +32,12 @@ namespace Flameberry {
 
 	VulkanContext::VulkanContext(VulkanWindow* pWindow) : m_Window(pWindow) {
 		FBY_ASSERT(pWindow->GetGLFWwindow(), "Null Window given to Vulkan Context!");
+
+#ifdef FBY_PLATFORM_MACOS
+		// Configure MoltenVK to use Metal argument buffers (needed for descriptor indexing).
+		// MoltenVK reads its configuration when it is first loaded, so this has to happen before the first Vulkan call.
+		setenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS", "1", 1);
+#endif
 
 		if (s_EnableValidationLayers) {
 			bool isSupported = RenderCommand::CheckValidationLayerSupport(s_ValidationLayers);
@@ -80,14 +87,6 @@ namespace Flameberry {
 		                                                { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, maxDescSets },
 		                                                { VK_DESCRIPTOR_TYPE_SAMPLER, 8 } };
 		m_GlobalDescriptorPool = CreateRef<DescriptorPool>(m_VulkanDevice->GetVulkanDevice(), poolSizes, maxDescSets);
-
-#if (defined(VK_USE_PLATFORM_MACOS_MVK) || defined(VK_USE_PLATFORM_METAL_EXT))
-		// SRS - on macOS set environment variable to configure MoltenVK for using Metal argument buffers (needed for
-		// descriptor indexing)
-		//     - MoltenVK supports Metal argument buffers on macOS, iOS possible in future (see
-		//     https://github.com/KhronosGroup/MoltenVK/issues/1651)
-		setenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS", "1", 1);
-#endif
 	}
 
 	VulkanContext::~VulkanContext() {

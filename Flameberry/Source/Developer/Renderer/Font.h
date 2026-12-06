@@ -19,9 +19,7 @@ namespace Flameberry {
 		const MSDFFontData* GetMSDFFontData() const { return m_Data; }
 
 		static Ref<Font> GetDefault();
-		// Temporary solution to not having an Application Destroy Queue
-		static void DestroyDefault();
-
+		static void DestroyDefault(); // Temporary solution to not having an Application Destroy Queue
 		FBY_DECLARE_ASSET_TYPE(AssetType::Font);
 
 	private:

@@ -37,8 +37,7 @@ namespace Flameberry {
 		bool EnableBloom = true;
 		float BloomThreshold = 1.5f, BloomKnee = 0.1f, BloomSpreadScale = 1.0f;
 
-		static constexpr uint32_t CascadeCount = 4,
-								  CascadeSize = 1024 * 2; // TODO: Make this a renderer startup setting
+		static constexpr uint32_t CascadeCount = 4, CascadeSize = 1024 * 2; // TODO: Make this a renderer startup setting
 	};
 
 	struct Cascade {
