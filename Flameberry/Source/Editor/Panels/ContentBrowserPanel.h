@@ -28,6 +28,7 @@ namespace Flameberry {
 			bool keepExtension
 		);
 		void UI_CurrentPathBar();
+		void UI_CreateMaterialPopup();
 
 	private:
 		std::filesystem::path m_CurrentDirectory;
@@ -42,6 +43,9 @@ namespace Flameberry {
 		uint32_t m_ThumbnailSize = 110;
 		bool m_IsSearchBoxFocused = false;
 		std::string m_SearchInputBuffer;
+
+		bool m_ShouldOpenCreateMaterialPopup = false, m_IsNewMaterialNameInputFocused = false;
+		std::string m_NewMaterialNameBuffer;
 	};
 
 }

@@ -65,6 +65,30 @@ namespace Flameberry {
 			ImGui::Text("%.*s...", (int)(fitEnd - begin), begin);
 		}
 
+		static std::string TrimWhitespace(const std::string& str) {
+			const std::size_t begin = str.find_first_not_of(" \t");
+			if (begin == std::string::npos) return "";
+			return str.substr(begin, str.find_last_not_of(" \t") - begin + 1);
+		}
+
+		// Returns "NewMaterial", or "NewMaterial1", "NewMaterial2"... if a material with that name is already in the directory
+		static std::string GetAvailableMaterialName(const std::filesystem::path& directory) {
+			std::string name = "NewMaterial";
+			for (uint32_t i = 1; std::filesystem::exists(directory / (name + ".fbmat")); i++)
+				name = fmt::format("NewMaterial{}", i);
+			return name;
+		}
+
+		// Returns why the name can't be used for a new material saved at the file path, or nullptr if it can
+		static const char* ValidateMaterialName(const std::string& name, const std::filesystem::path& filePath) {
+			if (name.empty()) return "The name can't be empty.";
+			if (name.find_first_of("/\\:*?\"<>|") != std::string::npos)
+				return "The name can't contain any of / \\ : * ? \" < > |";
+			if (name.front() == '.') return "The name can't start with a dot.";
+			if (std::filesystem::exists(filePath)) return "A material with this name already exists in this folder.";
+			return nullptr;
+		}
+
 	}
 
 	ContentBrowserPanel::ContentBrowserPanel()
@@ -324,10 +348,8 @@ namespace Flameberry {
 
 		if (ImGui::BeginPopupContextWindow((const char*)nullptr, m_PopupFlags)) {
 			if (ImGui::BeginMenu(ICON_LC_PLUS "\tCreate")) {
-				if (ImGui::MenuItem(ICON_LC_DRIBBBLE "\tMaterial")) {
-					auto mat = CreateRef<MaterialAsset>("New Material");
-					MaterialAssetSerializer::Serialize(mat, m_CurrentDirectory / "NewMaterial.fbmat");
-				}
+				// The popup is opened outside of the menu, as it has to be opened and begun with the same ID stack
+				if (ImGui::MenuItem(ICON_LC_DRIBBBLE "\tMaterial")) m_ShouldOpenCreateMaterialPopup = true;
 				ImGui::EndMenu();
 			}
 			if (ImGui::MenuItem(ICON_LC_EXTERNAL_LINK "\tOpen In Finder")) {
@@ -336,6 +358,14 @@ namespace Flameberry {
 			}
 			ImGui::EndPopup();
 		}
+
+		if (m_ShouldOpenCreateMaterialPopup) {
+			m_NewMaterialNameBuffer = Utils::GetAvailableMaterialName(m_CurrentDirectory);
+			ImGui::OpenPopup("Create Material");
+			m_ShouldOpenCreateMaterialPopup = false;
+		}
+		UI_CreateMaterialPopup();
+
 		ImGui::EndChild();
 		ImGui::End();
 	}
@@ -437,7 +467,7 @@ namespace Flameberry {
 				// std::filesystem::remove(filepath);
 				FBY_LOG("Delete");
 			}
-			ImGui::EndMenu();
+			ImGui::EndPopup();
 		}
 
 		ImGui::BeginGroup();
@@ -494,6 +524,80 @@ namespace Flameberry {
 
 		outItemSize = ImVec2(fullWidth, fullHeight);
 		return isDoubleClicked;
+	}
+
+	void ContentBrowserPanel::UI_CreateMaterialPopup() {
+		constexpr float popupWidth = 380.0f, buttonWidth = 100.0f;
+
+		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+		ImGui::SetNextWindowSize(ImVec2(popupWidth, 0.0f));
+
+		bool isOpen;
+		{
+			UI::ScopedStyleVariable windowPadding(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 20.0f));
+			isOpen = ImGui::BeginPopupModal(
+				"Create Material", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize
+			);
+		}
+		if (!isOpen) return;
+
+		ImGui::PushFont(nullptr, 18.0f);
+		ImGui::TextUnformatted("New Material");
+		ImGui::PopFont();
+		{
+			UI::ScopedStyleColor textColor(ImGuiCol_Text, Theme::TextMuted);
+			ImGui::TextUnformatted("Choose a name for the material.");
+		}
+
+		ImGui::Dummy(ImVec2(0.0f, 8.0f));
+
+		{
+			UI::ScopedStyleColor textColor(ImGuiCol_Text, Theme::TextMuted);
+			ImGui::TextUnformatted("Name");
+		}
+		if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+		m_IsNewMaterialNameInputFocused = UI::InputBox(
+			"##NewMaterialNameInput", -1.0f, &m_NewMaterialNameBuffer, "NewMaterial", m_IsNewMaterialNameInputFocused
+		);
+		const bool isEnterPressed = m_IsNewMaterialNameInputFocused
+		    && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
+
+		// The material's name is also the name of its file
+		const std::string name = Utils::TrimWhitespace(m_NewMaterialNameBuffer);
+		const std::filesystem::path filePath = m_CurrentDirectory / (name + ".fbmat");
+		const char* error = Utils::ValidateMaterialName(name, filePath);
+
+		ImGui::Spacing();
+		if (error) {
+			UI::ScopedStyleColor textColor(ImGuiCol_Text, Theme::ErrorColor);
+			ImGui::TextWrapped("%s", error);
+		} else {
+			// Show where the material will end up, so that a wrong folder is easy to spot before creating it
+			const std::string filePathStr = filePath.string();
+			UI::ScopedStyleColor textColor(ImGuiCol_Text, Theme::TextMuted);
+			ImGui::TextWrapped("Will be created at %s", filePathStr.c_str());
+		}
+
+		ImGui::Dummy(ImVec2(0.0f, 8.0f));
+
+		// Actions, aligned to the right
+		ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - 2.0f * buttonWidth - ImGui::GetStyle().ItemSpacing.x);
+		if (ImGui::Button("Cancel", ImVec2(buttonWidth, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+			ImGui::CloseCurrentPopup();
+
+		ImGui::SameLine();
+
+		bool shouldCreate = isEnterPressed;
+		ImGui::BeginDisabled(error != nullptr);
+		shouldCreate |= UI::PrimaryButton("Create", ImVec2(buttonWidth, 0.0f));
+		ImGui::EndDisabled();
+
+		if (shouldCreate && !error) {
+			MaterialAssetSerializer::Serialize(CreateRef<MaterialAsset>(name), filePath);
+			ImGui::CloseCurrentPopup();
+		}
+
+		ImGui::EndPopup();
 	}
 
 	void ContentBrowserPanel::UI_CurrentPathBar() {
