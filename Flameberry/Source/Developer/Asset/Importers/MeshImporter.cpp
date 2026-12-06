@@ -78,7 +78,7 @@ namespace Flameberry {
 		materialAsset->SetRoughness(roughness);
 		materialAsset->SetMetallic(metallic);
 
-		aiString albedoMap, normalMap, roughnessMap, ambientMap, metallicMap;
+		aiString albedoMap, normalMap, roughnessMap, ambientMap, metallicMap, displacementMap;
 		aiReturn result;
 		result = material->Get(AI_MATKEY_TEXTURE_DIFFUSE(0), albedoMap);
 		materialAsset->SetUseAlbedoMap(result == AI_SUCCESS);
@@ -97,8 +97,16 @@ namespace Flameberry {
 		result = material->GetTexture(AI_MATKEY_METALLIC_TEXTURE, &metallicMap);
 		materialAsset->SetUseMetallicMap(result == AI_SUCCESS);
 
+		// OBJ files commonly put normal maps in the displacement slot (`map_Disp`), which is why it's read as the normal
+		// map above, so OBJ files don't get a displacement map. glTF has no displacement map at all.
+		// Parallax mapping stays disabled, as it only suits tiled textures and not texture atlases, which this can't tell.
+		if (path.extension().string() != ".obj") {
+			result = material->GetTexture(aiTextureType_DISPLACEMENT, 0, &displacementMap);
+			materialAsset->SetUseDisplacementMap(result == AI_SUCCESS);
+		}
+
 		std::string albedoStr(albedoMap.C_Str()), normalStr(normalMap.C_Str()), roughnessStr(roughnessMap.C_Str()),
-			ambientStr(ambientMap.C_Str()), metallicStr(metallicMap.C_Str());
+			ambientStr(ambientMap.C_Str()), metallicStr(metallicMap.C_Str()), displacementStr(displacementMap.C_Str());
 
 		if (materialAsset->IsUsingAlbedoMap()) {
 			std::replace(albedoStr.begin(), albedoStr.end(), '\\', '/');
@@ -138,6 +146,20 @@ namespace Flameberry {
 			const auto& resolvedPath = std::filesystem::canonical(path.parent_path() / ambientStr);
 			AssetHandle handle = AssetManager::As<EditorAssetManager>()->ImportAsset(resolvedPath);
 			materialAsset->SetAmbientMap(handle);
+		}
+
+		if (materialAsset->IsUsingDisplacementMap()) {
+			std::replace(displacementStr.begin(), displacementStr.end(), '\\', '/');
+
+			// Unlike the other maps, a missing displacement map isn't worth failing the import over
+			const auto& resolvedPath = std::filesystem::weakly_canonical(path.parent_path() / displacementStr);
+			if (std::filesystem::exists(resolvedPath)) {
+				AssetHandle handle = AssetManager::As<EditorAssetManager>()->ImportAsset(resolvedPath);
+				materialAsset->SetDisplacementMap(handle);
+			} else {
+				FBY_WARN("Displacement map of material '{}' not found: {}", matName, resolvedPath);
+				materialAsset->SetUseDisplacementMap(false);
+			}
 		}
 
 		AssetManager::As<EditorAssetManager>()->AddMemoryOnlyAsset(materialAsset);
