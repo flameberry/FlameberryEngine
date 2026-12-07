@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include "Core/UI.h"
 #include "Panels/AssetRegistryPanel.h"
 #include "Panels/LogPanel.h"
@@ -57,6 +59,7 @@ namespace Flameberry {
 		void UI_ToolbarOverlay(const ImVec2& workPos, const ImVec2& workSize);
 		void UI_ViewportSettingsOverlay(const ImVec2& workPos, const ImVec2& workSize);
 		void UI_CameraSpeedOverlay();
+		bool UI_OverlayIconButton(const char* strId, const char* icon, std::optional<ImVec4> color = std::nullopt);
 		void UI_BottomPanel();
 
 		// static_assert(std::is_invocable_v<Fn>);
@@ -85,9 +88,9 @@ namespace Flameberry {
 		bool m_ShouldOpenAnotherScene = false;
 
 		// Texture Icons
-		Ref<Texture2D> m_CursorIcon, m_TranslateIcon, m_RotateIcon, m_ScaleIcon, m_PlayAndStopIcon, m_SettingsIcon,
-			m_PauseIcon, m_StepIcon, m_SimulateAndPauseIcon, m_FlameberryIcon;
+		Ref<Texture2D> m_PlayAndStopIcon, m_FlameberryIcon;
 		static constexpr ImVec2 s_OverlayButtonSize = ImVec2(16, 16);
+		static constexpr float s_OverlayIconSize = 18.0f;
 		static constexpr float s_OverlayPadding = 6.0f;
 
 		// Renderer

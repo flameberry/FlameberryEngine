@@ -1,5 +1,7 @@
 #include "EditorLayer.h"
 
+#include <optional>
+
 #include <fmt/format.h>
 
 #include <imgui.h>
@@ -13,6 +15,7 @@
 #include "ImGuizmo/src/ImGuizmo.h"
 #include "Renderer/Framebuffer.h"
 #include "Core/UI.h"
+#include "ImGui/ImGuiLayer.h"
 
 #include "Physics/Physics.h"
 #include "Renderer/ShaderLibrary.h"
@@ -43,17 +46,9 @@ namespace Flameberry {
 	}
 
 	void EditorLayer::OnCreate() {
-		m_CursorIcon = Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/cursor_icon.png");
-		m_TranslateIcon = Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/translate_icon_2.png");
-		m_RotateIcon = Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/rotate_icon.png");
-		m_ScaleIcon = Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/scale_icon.png");
+		// Only used by UI_Toolbar(), as the viewport overlays use icons from the icon font
 		m_PlayAndStopIcon =
 			Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/PlayAndStopButtonIcon.png");
-		m_SettingsIcon = Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/SettingsIcon.png");
-		m_PauseIcon = Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/PauseIcon.png");
-		m_StepIcon = Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/StepIcon.png");
-		m_SimulateAndPauseIcon =
-			Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/SimulateAndPauseIcon.png");
 		m_FlameberryIcon = Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/FlameberryIcon.png");
 
 		Project::SetActive(m_Project);
@@ -741,47 +736,43 @@ namespace Flameberry {
 		}
 	}
 
+	bool EditorLayer::UI_OverlayIconButton(const char* strId, const char* icon, std::optional<ImVec4> color) {
+		const bool clicked = ImGui::Button(strId, s_OverlayButtonSize + ImGui::GetStyle().FramePadding * 2.0f);
+
+		// The icon is centered on the square it's designed in, which is the same for every icon, so that they all line up.
+		// With the icon font by itself, that square is the size of the icon as text. Centering on the glyph's bounds
+		// instead left smaller icons high, as the bounds of these glyphs always reach down to the baseline.
+		// It's drawn by hand, as a button label larger than the button's padded area isn't centered.
+		ImGui::PushFont(ImGuiLayer::GetIconFont(), s_OverlayIconSize);
+		const ImVec2 position = (ImGui::GetItemRectMin() + ImGui::GetItemRectMax() - ImGui::CalcTextSize(icon)) * 0.5f;
+		// Through GetColorU32(), the icon fades along with the button when disabled
+		const ImU32 iconColor = ImGui::GetColorU32(color.value_or(ImGui::GetStyleColorVec4(ImGuiCol_Text)));
+		ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), ImGui::GetFontSize(), position, iconColor, icon);
+		ImGui::PopFont();
+
+		return clicked;
+	}
+
 	void EditorLayer::UI_GizmoModeOverlay(const ImVec2& workPos) {
 		ImVec2 window_pos;
 		window_pos.x = workPos.x + s_OverlayPadding;
 		window_pos.y = workPos.y + s_OverlayPadding;
 
 		UI_Overlay("##GizmoOverlay", window_pos, [=, this]() {
-			if (ImGui::ImageButton(
-					"SelectModeButton", reinterpret_cast<ImTextureID>(m_CursorIcon->CreateOrGetImGuiDescriptorSet()),
-					s_OverlayButtonSize, ImVec2(0, 0), ImVec2(1, 1), ImVec4(0, 0, 0, 0),
-					m_GizmoType == -1 ? Theme::AccentColor : ImVec4(1, 1, 1, 1)
-				)) {
-				m_GizmoType = -1;
-				ImGui::SetWindowFocus("Viewport");
-			}
+			const auto gizmoModeButton = [this](const char* strId, const char* icon, int gizmoType) {
+				const auto color = m_GizmoType == gizmoType ? std::optional(Theme::AccentColor) : std::nullopt;
+				if (UI_OverlayIconButton(strId, icon, color)) {
+					m_GizmoType = gizmoType;
+					ImGui::SetWindowFocus("Viewport");
+				}
+			};
+			gizmoModeButton("##SelectModeButton", ICON_LC_MOUSE_POINTER_2, -1);
 			ImGui::SameLine();
-			if (ImGui::ImageButton(
-					"TranslateModeButton", reinterpret_cast<ImTextureID>(m_TranslateIcon->CreateOrGetImGuiDescriptorSet()),
-					s_OverlayButtonSize, ImVec2(0, 0), ImVec2(1, 1), ImVec4(0, 0, 0, 0),
-					m_GizmoType == ImGuizmo::OPERATION::TRANSLATE ? Theme::AccentColor : ImVec4(1, 1, 1, 1)
-				)) {
-				m_GizmoType = ImGuizmo::OPERATION::TRANSLATE;
-				ImGui::SetWindowFocus("Viewport");
-			}
+			gizmoModeButton("##TranslateModeButton", ICON_LC_MOVE, ImGuizmo::OPERATION::TRANSLATE);
 			ImGui::SameLine();
-			if (ImGui::ImageButton(
-					"RotateModeButton", reinterpret_cast<ImTextureID>(m_RotateIcon->CreateOrGetImGuiDescriptorSet()),
-					s_OverlayButtonSize, ImVec2(0, 0), ImVec2(1, 1), ImVec4(0, 0, 0, 0),
-					m_GizmoType == ImGuizmo::OPERATION::ROTATE ? Theme::AccentColor : ImVec4(1, 1, 1, 1)
-				)) {
-				m_GizmoType = ImGuizmo::OPERATION::ROTATE;
-				ImGui::SetWindowFocus("Viewport");
-			}
+			gizmoModeButton("##RotateModeButton", ICON_LC_ROTATE_3D, ImGuizmo::OPERATION::ROTATE);
 			ImGui::SameLine();
-			if (ImGui::ImageButton(
-					"ScaleModeButton", reinterpret_cast<ImTextureID>(m_ScaleIcon->CreateOrGetImGuiDescriptorSet()),
-					s_OverlayButtonSize, ImVec2(0, 0), ImVec2(1, 1), ImVec4(0, 0, 0, 0),
-					m_GizmoType == ImGuizmo::OPERATION::SCALE ? Theme::AccentColor : ImVec4(1, 1, 1, 1)
-				)) {
-				m_GizmoType = ImGuizmo::OPERATION::SCALE;
-				ImGui::SetWindowFocus("Viewport");
-			}
+			gizmoModeButton("##ScaleModeButton", ICON_LC_SCALE_3D, ImGuizmo::OPERATION::SCALE);
 		});
 	}
 
@@ -800,62 +791,20 @@ namespace Flameberry {
 		UI_Overlay("##ToolbarOverlay", window_pos, [=, this]() {
 			switch (m_EditorState) {
 				case EditorState::Edit: {
-					if (ImGui::ImageButton(
-							"ScenePlayButton",
-							reinterpret_cast<ImTextureID>(m_PlayAndStopIcon->CreateOrGetImGuiDescriptorSet()),
-							s_OverlayButtonSize, ImVec2(0, 0), ImVec2(0.5f, 1.0f)
-						))
-						OnScenePlay();
+					if (UI_OverlayIconButton("##ScenePlayButton", ICON_LC_PLAY)) OnScenePlay();
 					ImGui::SameLine();
-					if (ImGui::ImageButton(
-							"SceneSimulateButton",
-							reinterpret_cast<ImTextureID>(m_SimulateAndPauseIcon->CreateOrGetImGuiDescriptorSet()),
-							s_OverlayButtonSize, ImVec2(0, 0), ImVec2(0.5f, 1.0f)
-						))
-						OnSceneSimulate();
+					if (UI_OverlayIconButton("##SceneSimulateButton", ICON_LC_ATOM)) OnSceneSimulate();
 					break;
 				}
-				case EditorState::Play: {
-					if (m_ActiveScene->IsRuntimePaused()) {
-						// UnPause the scene
-						if (ImGui::ImageButton(
-								"ScenePlayButton",
-								reinterpret_cast<ImTextureID>(m_PlayAndStopIcon->CreateOrGetImGuiDescriptorSet()),
-								s_OverlayButtonSize, ImVec2(0.0f, 0.0f), ImVec2(0.5f, 1.0f), ImVec4(0, 0, 0, 0),
-								Theme::AccentColor
-							))
-							m_ActiveScene->SetRuntimePaused(false);
-					} else {
-						// Pause the scene
-						if (ImGui::ImageButton(
-								"ScenePauseButton",
-								reinterpret_cast<ImTextureID>(m_PauseIcon->CreateOrGetImGuiDescriptorSet()),
-								s_OverlayButtonSize, ImVec2(0, 0), ImVec2(1.0f, 1.0f), ImVec4(0, 0, 0, 0), Theme::AccentColor
-							))
-							m_ActiveScene->SetRuntimePaused(true);
-					}
-					break;
-				}
+				case EditorState::Play:
 				case EditorState::Simulate: {
-					if (m_ActiveScene->IsRuntimePaused()) {
-						// UnPause the scene
-						if (ImGui::ImageButton(
-								"ScenePlayButton",
-								reinterpret_cast<ImTextureID>(m_SimulateAndPauseIcon->CreateOrGetImGuiDescriptorSet()),
-								s_OverlayButtonSize, ImVec2(0.0f, 0.0f), ImVec2(0.5f, 1.0f), ImVec4(0, 0, 0, 0),
-								Theme::AccentColor
-							))
-							m_ActiveScene->SetRuntimePaused(false);
-					} else {
-						// Pause the scene
-						if (ImGui::ImageButton(
-								"ScenePauseButton",
-								reinterpret_cast<ImTextureID>(m_SimulateAndPauseIcon->CreateOrGetImGuiDescriptorSet()),
-								s_OverlayButtonSize, ImVec2(0.5f, 0), ImVec2(1.0f, 1.0f), ImVec4(0, 0, 0, 0),
-								Theme::AccentColor
-							))
-							m_ActiveScene->SetRuntimePaused(true);
-					}
+					// Pauses the scene while it runs, and resumes it while it's paused
+					const bool isPaused = m_ActiveScene->IsRuntimePaused();
+					const char* resumeIcon = m_EditorState == EditorState::Play ? ICON_LC_PLAY : ICON_LC_ATOM;
+					if (UI_OverlayIconButton(
+							"##ScenePauseButton", isPaused ? resumeIcon : ICON_LC_PAUSE, Theme::AccentColor
+						))
+						m_ActiveScene->SetRuntimePaused(!isPaused);
 					break;
 				}
 			}
@@ -863,10 +812,7 @@ namespace Flameberry {
 			ImGui::SameLine();
 
 			ImGui::BeginDisabled(!m_ActiveScene->IsRuntimePaused());
-			if (ImGui::ImageButton(
-					"SceneStepButton", reinterpret_cast<ImTextureID>(m_StepIcon->CreateOrGetImGuiDescriptorSet()),
-					s_OverlayButtonSize, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), ImVec4(0, 0, 0, 0)
-				)) {
+			if (UI_OverlayIconButton("##SceneStepButton", ICON_LC_STEP_FORWARD)) {
 				m_ActiveScene->Step(1);
 				FBY_LOG("Stepped 1 frame");
 			}
@@ -874,28 +820,12 @@ namespace Flameberry {
 
 			ImGui::SameLine();
 
-			switch (m_EditorState) {
-				case EditorState::Edit: {
-					ImGui::BeginDisabled();
-					ImGui::ImageButton(
-						"SceneStopButton", reinterpret_cast<ImTextureID>(m_PlayAndStopIcon->CreateOrGetImGuiDescriptorSet()),
-						s_OverlayButtonSize, ImVec2(0.5f, 0.0f), ImVec2(1.0f, 1.0f)
-					);
-					ImGui::EndDisabled();
-					break;
-				}
-				case EditorState::Play:
-				case EditorState::Simulate: {
-					if (ImGui::ImageButton(
-							"SceneStopButton",
-							reinterpret_cast<ImTextureID>(m_PlayAndStopIcon->CreateOrGetImGuiDescriptorSet()),
-							s_OverlayButtonSize, ImVec2(0.5f, 0.0f), ImVec2(1.0f, 1.0f), ImVec4(0, 0, 0, 0),
-							ImVec4(1, 0, 0, 1)
-						))
-						OnSceneEdit();
-					break;
-				}
-			}
+			// Stopping is only possible while the scene runs
+			const bool isRunning = m_EditorState != EditorState::Edit;
+			ImGui::BeginDisabled(!isRunning);
+			const auto stopColor = isRunning ? std::optional(ImVec4(1, 0, 0, 1)) : std::nullopt;
+			if (UI_OverlayIconButton("##SceneStopButton", ICON_LC_SQUARE, stopColor)) OnSceneEdit();
+			ImGui::EndDisabled();
 		});
 	}
 
@@ -905,12 +835,8 @@ namespace Flameberry {
 		window_pos.y = workPos.y + s_OverlayPadding;
 
 		UI_Overlay("##ViewportSettingsOverlay", window_pos, [=, this]() {
-			ImGui::ImageButton(
-				"##ViewportSettingsButton", reinterpret_cast<ImTextureID>(m_SettingsIcon->CreateOrGetImGuiDescriptorSet()),
-				s_OverlayButtonSize, ImVec2(0, 0), ImVec2(1.0f, 1.0f)
-			);
-
-			if (ImGui::IsItemClicked()) ImGui::OpenPopup("##ViewportSettingsPopup");
+			if (UI_OverlayIconButton("##ViewportSettingsButton", ICON_LC_SETTINGS))
+				ImGui::OpenPopup("##ViewportSettingsPopup");
 
 			if (ImGui::BeginPopup("##ViewportSettingsPopup")) {
 				{

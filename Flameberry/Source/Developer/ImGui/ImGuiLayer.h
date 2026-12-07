@@ -5,6 +5,8 @@
 
 #include "Core/Layer.h"
 
+struct ImFont;
+
 namespace Flameberry {
 
 	class ImGuiLayer : public Layer {
@@ -26,11 +28,16 @@ namespace Flameberry {
 		void ResetLayout() { m_ShouldResetLayout = true; }
 		void InvalidateResources();
 
+		// The icon font by itself, which the regular font also contains, merged in to line up with text
+		static ImFont* GetIconFont() { return s_IconFont; }
+
 	private:
 		void SetupImGuiStyle();
 		void CreateResources();
 
 	private:
+		inline static ImFont* s_IconFont = nullptr;
+
 		bool m_BlockEvents = false, m_ShouldResetLayout = false;
 		VkRenderPass m_ImGuiLayerRenderPass;
 		std::vector<VkFramebuffer> m_ImGuiFramebuffers;

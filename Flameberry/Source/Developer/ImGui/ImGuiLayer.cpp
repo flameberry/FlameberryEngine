@@ -63,6 +63,14 @@ namespace Flameberry {
 			FBY_PROJECT_DIR "Flameberry/Assets/Fonts/lucide/lucide.ttf", fontSize, &iconFontConfig, iconRanges
 		);
 
+		// The icons on their own as well, for drawing an icon by itself, like on a button. The merged copy is offset to
+		// line up with text, while in this one a line of text is exactly the square every icon is designed in, so icons
+		// centered by their line are centered the way they were designed.
+		ImFontConfig standaloneIconFontConfig;
+		s_IconFont = io.Fonts->AddFontFromFileTTF(
+			FBY_PROJECT_DIR "Flameberry/Assets/Fonts/lucide/lucide.ttf", fontSize, &standaloneIconFontConfig, iconRanges
+		);
+
 		// Scaling for high DPI monitors (the content scale is always 1 on macOS, which uses the framebuffer scale
 		// instead) Fonts and viewports follow DPI changes automatically, but style sizes are baked here once
 		// The style is set up first, so that its sizes get scaled too
