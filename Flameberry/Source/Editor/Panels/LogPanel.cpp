@@ -141,15 +141,6 @@ namespace Flameberry {
 			m_FilterError = !m_FilterError;
 		}
 
-		if (ImGui::Button("Add 10 Info logs"))
-			for (int i = 10; i >= 0; i--) AddInfo("Info Number: {}", i);
-		ImGui::SameLine();
-		if (ImGui::Button("Add 10 Warning logs"))
-			for (int i = 10; i >= 0; i--) AddWarning("Warning Number: {}", i);
-		ImGui::SameLine();
-		if (ImGui::Button("Add 10 Error logs"))
-			for (int i = 10; i >= 0; i--) AddError("Error Number: {}", i);
-
 		ImGui::Separator();
 
 		if (ImGui::BeginPopup("Options")) {
