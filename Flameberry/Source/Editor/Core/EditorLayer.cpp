@@ -572,7 +572,31 @@ namespace Flameberry {
 			ImGui::EndMenu();
 		}
 		if (ImGui::BeginMenu("Edit")) ImGui::EndMenu();
-		if (ImGui::BeginMenu("View")) ImGui::EndMenu();
+		if (ImGui::BeginMenu("View")) {
+			// The viewport is always open, and the material editor opens with the material it edits
+			const Ref<InspectorPanel>& inspectorPanel = m_SceneHierarchyPanel->GetInspectorPanel();
+			const auto panelMenuItem = [](const char* label, auto& panel) {
+				if (bool open = panel.IsOpen(); ImGui::MenuItem(label, nullptr, &open)) panel.SetOpen(open);
+			};
+			panelMenuItem("Scene Hierarchy", *m_SceneHierarchyPanel);
+			panelMenuItem("Inspector", *inspectorPanel);
+			panelMenuItem("Content Browser", *m_ContentBrowserPanel);
+			ImGui::MenuItem("Renderer", nullptr, &m_IsRendererPanelOpen);
+			panelMenuItem("Asset Registry", *m_AssetRegistryPanel);
+			panelMenuItem("Logs", *m_LogPanel);
+			ImGui::Separator();
+			if (ImGui::MenuItem("Reset Layout")) {
+				// The default layout has every panel
+				m_SceneHierarchyPanel->SetOpen(true);
+				inspectorPanel->SetOpen(true);
+				m_ContentBrowserPanel->SetOpen(true);
+				m_IsRendererPanelOpen = true;
+				m_AssetRegistryPanel->SetOpen(true);
+				m_LogPanel->SetOpen(true);
+				Application::Get().ImGuiLayerResetLayout();
+			}
+			ImGui::EndMenu();
+		}
 		if (ImGui::BeginMenu("Build")) ImGui::EndMenu();
 		if (ImGui::BeginMenu("Runtime")) ImGui::EndMenu();
 		if (ImGui::BeginMenu("Project")) ImGui::EndMenu();
@@ -977,7 +1001,9 @@ namespace Flameberry {
 	}
 
 	void EditorLayer::UI_RendererSettings() {
-		ImGui::Begin("Renderer");
+		if (!m_IsRendererPanelOpen) return;
+
+		ImGui::Begin("Renderer", &m_IsRendererPanelOpen);
 
 		ImGui::PushStyleVar(ImGuiStyleVar_TabBarBorderSize, 1);
 		ImGuiTabBarFlags tabBarFlags = ImGuiTabBarFlags_None;

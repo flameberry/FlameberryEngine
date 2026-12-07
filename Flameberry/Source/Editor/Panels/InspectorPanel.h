@@ -19,6 +19,9 @@ namespace Flameberry {
 		void SetContext(const Ref<Scene>& context) { m_Context = context; }
 		void OnUIRender();
 
+		bool IsOpen() const { return m_Open; }
+		void SetOpen(bool open) { m_Open = open; }
+
 	private:
 		static constexpr ImGuiTableFlags s_TableFlags = ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_BordersInnerH
 		    | ImGuiTableFlags_NoKeepColumnsVisible | ImGuiTableFlags_PadOuterX;
@@ -31,6 +34,7 @@ namespace Flameberry {
 		Ref<Texture2D> m_SettingsIcon;
 
 		std::string m_AddComponentSearchBuffer, m_SearchInputBuffer2;
+		bool m_Open = true;
 
 	private:
 		template <typename ComponentType> void DrawAddComponentEntry(const char* icon, const char* name);

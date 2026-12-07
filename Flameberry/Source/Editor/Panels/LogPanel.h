@@ -56,6 +56,9 @@ namespace Flameberry {
 
 		void OnUIRender();
 
+		bool IsOpen() const { return m_Open; }
+		void SetOpen(bool open) { m_Open = open; }
+
 	private:
 		void DisplayToolbar();
 		void DisplayLogEntry(const EditorLogEntry& logEntry);
@@ -63,6 +66,7 @@ namespace Flameberry {
 
 	private:
 		std::vector<EditorLogEntry> m_Logs;
+		bool m_Open = true;
 		bool m_AutoScroll = true, m_ScrollToBottom = false, m_IsSearchBoxFocused = false, m_FilterInfo = true,
 			 m_FilterWarning = true, m_FilterError = true;
 

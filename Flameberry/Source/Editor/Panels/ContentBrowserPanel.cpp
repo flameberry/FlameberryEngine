@@ -174,9 +174,11 @@ namespace Flameberry {
 	}
 
 	void ContentBrowserPanel::OnUIRender() {
+		if (!m_Open) return;
+
 		{
 			UI::ScopedStyleVariable windowPadding(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-			ImGui::Begin("Content Browser");
+			ImGui::Begin("Content Browser", &m_Open);
 		}
 
 		m_SecondChildSize = ImGui::GetContentRegionAvail().x - m_FirstChildSize - 8.0f;

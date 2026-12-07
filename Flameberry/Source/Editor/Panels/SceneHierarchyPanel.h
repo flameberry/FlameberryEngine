@@ -11,6 +11,10 @@ namespace Flameberry {
 
 		void OnUIRender();
 
+		bool IsOpen() const { return m_Open; }
+		void SetOpen(bool open) { m_Open = open; }
+		const Ref<InspectorPanel>& GetInspectorPanel() const { return m_InspectorPanel; }
+
 		void RenameNode(std::string& tag);
 		void SetContext(const Ref<Scene>& context);
 
@@ -36,6 +40,7 @@ namespace Flameberry {
 			ImGuiPopupFlags_NoOpenOverItems | ImGuiPopupFlags_NoOpenOverExistingPopup | ImGuiPopupFlags_MouseButtonRight;
 		std::string m_RenameBuffer, m_SearchInputBuffer;
 
+		bool m_Open = true;
 		bool m_IsSelectedNodeDisplayed = false;
 		bool m_IsFocused = false;
 		bool m_IsSearchBarFocused = false;

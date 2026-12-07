@@ -13,6 +13,9 @@ namespace Flameberry {
 		~ContentBrowserPanel();
 		void OnUIRender();
 
+		bool IsOpen() const { return m_Open; }
+		void SetOpen(bool open) { m_Open = open; }
+
 	private:
 		void RecursivelyAddDirectoryNodes(
 			const std::filesystem::directory_entry& parent,
@@ -41,7 +44,7 @@ namespace Flameberry {
 
 		float m_FirstChildSize = 170.0f, m_SecondChildSize = 0.0f;
 		uint32_t m_ThumbnailSize = 110;
-		bool m_IsSearchBoxFocused = false;
+		bool m_Open = true, m_IsSearchBoxFocused = false;
 		std::string m_SearchInputBuffer;
 
 		bool m_ShouldOpenCreateMaterialPopup = false, m_IsNewMaterialNameInputFocused = false;

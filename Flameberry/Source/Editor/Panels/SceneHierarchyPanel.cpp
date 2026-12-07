@@ -16,11 +16,18 @@ namespace Flameberry {
 	SceneHierarchyPanel::~SceneHierarchyPanel() {}
 
 	void SceneHierarchyPanel::OnUIRender() {
+		// The inspector is drawn from here, but is a window of its own, so it stays while this one is closed
+		if (!m_Open) {
+			m_IsFocused = false;
+			m_InspectorPanel->OnUIRender();
+			return;
+		}
+
 		{
 			UI::ScopedStyleVariable windowPadding(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
 			UI::ScopedStyleColor windowBg(ImGuiCol_WindowBg, Theme::WindowBg);
 
-			ImGui::Begin("Scene Hierarchy");
+			ImGui::Begin("Scene Hierarchy", &m_Open);
 		}
 
 		m_IsFocused = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);

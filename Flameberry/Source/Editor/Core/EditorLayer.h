@@ -71,7 +71,7 @@ namespace Flameberry {
 		bool m_IsViewportFocused = false, m_IsViewportHovered = false, m_HasViewportSizeChanged = false;
 		bool m_IsCameraMoving = false, m_IsGizmoActive = false, m_IsGizmoHovered = false;
 		bool m_IsMousePickingBufferReady = false, m_DidViewportBegin = true, m_IsAnyOverlayHovered = false;
-		bool m_EnableGrid = true;
+		bool m_EnableGrid = true, m_IsRendererPanelOpen = true;
 
 		// This is to store the viewport size to be rendered to for high dpi/retina displays
 		glm::vec2 m_RenderViewportSize{ 1280, 720 };

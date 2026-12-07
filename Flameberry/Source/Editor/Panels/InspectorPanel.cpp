@@ -26,10 +26,16 @@ namespace Flameberry {
 		, m_SettingsIcon(Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/SettingsIcon2.png")) {}
 
 	void InspectorPanel::OnUIRender() {
+		// The material editor is opened from here, but is a window of its own, so it stays while this one is closed
+		if (!m_Open) {
+			m_MaterialEditorPanel->OnUIRender();
+			return;
+		}
+
 		UI::ScopedStyleVariable frameBorderSize(ImGuiStyleVar_FrameBorderSize, 1);
 
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f });
-		ImGui::Begin("Inspector");
+		ImGui::Begin("Inspector", &m_Open);
 		ImGui::PopStyleVar();
 
 		if (EditorContext::Get()->SelectedEntity != FEntity::Null) {

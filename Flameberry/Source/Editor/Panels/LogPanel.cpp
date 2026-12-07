@@ -43,7 +43,9 @@ namespace Flameberry {
 		, m_ErrorIcon(Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/error.png")) {}
 
 	void LogPanel::OnUIRender() {
-		ImGui::Begin("Logs");
+		if (!m_Open) return;
+
+		ImGui::Begin("Logs", &m_Open);
 
 		DisplayToolbar();
 

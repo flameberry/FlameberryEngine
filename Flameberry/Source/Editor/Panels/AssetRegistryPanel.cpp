@@ -82,7 +82,9 @@ namespace Flameberry {
 	}
 
 	void AssetRegistryPanel::OnUIRender() {
-		ImGui::Begin("Asset Registry");
+		if (!m_Open) return;
+
+		ImGui::Begin("Asset Registry", &m_Open);
 
 		const auto& registry = AssetManager::As<EditorAssetManager>()->GetAssetRegistry();
 

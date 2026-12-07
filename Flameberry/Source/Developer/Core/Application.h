@@ -51,6 +51,7 @@ namespace Flameberry {
 		void OnWindowResizedEvent(WindowResizedEvent& e);
 
 		void ImGuiLayerBlockEvents(bool block) { m_ImGuiLayer->BlockEvents(block); }
+		void ImGuiLayerResetLayout() { m_ImGuiLayer->ResetLayout(); }
 		void BlockAllEvents(bool block) { m_BlockAllLayerEvents = block; }
 
 		void PushLayer(Layer* layer);

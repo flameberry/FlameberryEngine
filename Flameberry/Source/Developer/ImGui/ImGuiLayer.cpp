@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_vulkan.h>
 
@@ -159,6 +160,13 @@ namespace Flameberry {
 	}
 
 	void ImGuiLayer::Begin() {
+		if (m_ShouldResetLayout) {
+			// Clearing first leaves nothing of the current layout behind, like windows docked where the default has none
+			ImGui::ClearIniSettings();
+			ImGui::LoadIniSettingsFromDisk(s_BaseLayoutPath);
+			m_ShouldResetLayout = false;
+		}
+
 		ImGui_ImplVulkan_NewFrame();
 		ImGui_ImplGlfw_NewFrame();
 		ImGui::NewFrame();
