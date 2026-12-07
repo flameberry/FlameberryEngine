@@ -97,15 +97,16 @@ namespace Flameberry {
 		if (Input::IsKeyPressed(KeyCode::E)) moveInput += m_UpDirection;
 		if (Input::IsKeyPressed(KeyCode::Q)) moveInput -= m_UpDirection;
 
+		// The velocity eases towards the target one, so that the move speed is the top speed. Adding the acceleration
+		// to it instead made the camera speed up without limit for as long as a key was held.
 		bool moved = false;
+		glm::vec3 targetVelocity(0.0f);
 		if (glm::length(moveInput) > 0.0f) {
-			moveInput = glm::normalize(moveInput);
-			m_Velocity += moveInput * currentMoveSpeed * acceleration * delta;
+			targetVelocity = glm::normalize(moveInput) * currentMoveSpeed;
 			moved = true;
-		} else {
-			// Apply damping when no input
-			m_Velocity -= m_Velocity * glm::min(damping * delta, 1.0f);
 		}
+		const float rate = moved ? acceleration : damping;
+		m_Velocity = glm::mix(m_Velocity, targetVelocity, 1.0f - glm::exp(-rate * delta));
 
 		// Actually move
 		m_Position += m_Velocity * delta;
