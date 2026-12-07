@@ -56,10 +56,13 @@ namespace Flameberry {
 		void UI_GizmoModeOverlay(const ImVec2& workPos);
 		void UI_ToolbarOverlay(const ImVec2& workPos, const ImVec2& workSize);
 		void UI_ViewportSettingsOverlay(const ImVec2& workPos, const ImVec2& workSize);
+		void UI_CameraSpeedOverlay();
 		void UI_BottomPanel();
 
 		// static_assert(std::is_invocable_v<Fn>);
-		template <typename Fn> void UI_Overlay(const char* str_id, const ImVec2& position, Fn&& func);
+		// The pivot is the point of the overlay that is placed at the position, e.g. (0, 1) for its bottom left corner
+		template <typename Fn>
+		void UI_Overlay(const char* str_id, const ImVec2& position, Fn&& func, const ImVec2& pivot = ImVec2(0, 0));
 
 	private:
 		EditorCameraController m_ActiveCameraController;
@@ -110,12 +113,13 @@ namespace Flameberry {
 		Ref<Project> m_Project;
 	};
 
-	template <typename Fn> void EditorLayer::UI_Overlay(const char* str_id, const ImVec2& position, Fn&& func) {
+	template <typename Fn>
+	void EditorLayer::UI_Overlay(const char* str_id, const ImVec2& position, Fn&& func, const ImVec2& pivot) {
 		if (m_DidViewportBegin) {
 			ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize
-				| ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
+			    | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
 
-			ImGui::SetNextWindowPos(position, ImGuiCond_Always);
+			ImGui::SetNextWindowPos(position, ImGuiCond_Always, pivot);
 			window_flags |= ImGuiWindowFlags_NoMove;
 
 			ImGui::SetNextWindowBgAlpha(0.45f); // Transparent background

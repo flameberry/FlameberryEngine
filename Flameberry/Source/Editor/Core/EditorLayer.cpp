@@ -238,6 +238,10 @@ namespace Flameberry {
 		else
 			io.ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
 
+		// Scrolling while flying the camera changes its speed. All events are blocked while flying, so the scroll is read
+		// from ImGui, which still collects it while ignoring the mouse.
+		if (m_IsCameraMoving && io.MouseWheel != 0.0f) m_ActiveCameraController.ScaleMoveSpeed(io.MouseWheel);
+
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0, 0 });
 		ImGui::PushStyleVar(
 			ImGuiStyleVar_WindowMinSize,
@@ -330,6 +334,7 @@ namespace Flameberry {
 		UI_GizmoModeOverlay(workPos);
 		UI_ToolbarOverlay(workPos, workSize);
 		UI_ViewportSettingsOverlay(workPos, workSize);
+		UI_CameraSpeedOverlay();
 
 #if 0
 		UI_BottomPanel();
@@ -908,10 +913,39 @@ namespace Flameberry {
 			if (ImGui::IsItemClicked()) ImGui::OpenPopup("##ViewportSettingsPopup");
 
 			if (ImGui::BeginPopup("##ViewportSettingsPopup")) {
-				ImGui::Checkbox("Display Grid", &m_EnableGrid);
+				{
+					// The overlay removes the spacing between its buttons. This is scoped so that it's popped before
+					// EndPopup(), as ImGui requires every window to pop what it pushed.
+					UI::ScopedStyleVariable itemSpacing(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 5.0f));
+
+					ImGui::Checkbox("Display Grid", &m_EnableGrid);
+
+					float cameraSpeed = m_ActiveCameraController.GetMoveSpeed();
+					ImGui::SetNextItemWidth(100.0f);
+					if (ImGui::DragFloat(
+							"Camera Speed", &cameraSpeed, 0.01f, EditorCameraController::MinMoveSpeed,
+							EditorCameraController::MaxMoveSpeed, "%.2f", ImGuiSliderFlags_Logarithmic
+						))
+						m_ActiveCameraController.SetMoveSpeed(cameraSpeed);
+					if (ImGui::IsItemHovered()) ImGui::SetTooltip("Also changed by scrolling while flying the camera");
+				}
 				ImGui::EndPopup();
 			}
 		});
+	}
+
+	void EditorLayer::UI_CameraSpeedOverlay() {
+		// Shown only while flying the camera, as that's when the speed is changed by scrolling
+		if (!m_IsCameraMoving || !Input::IsMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT)) return;
+
+		const ImVec2 bottomLeft(m_ViewportBounds[0].x + s_OverlayPadding, m_ViewportBounds[1].y - s_OverlayPadding);
+		UI_Overlay(
+			"##CameraSpeedOverlay", bottomLeft,
+			[this]() {
+				ImGui::Text(ICON_LC_GAUGE "  Camera Speed: %.2f", m_ActiveCameraController.GetMoveSpeed());
+			},
+			ImVec2(0.0f, 1.0f)
+		);
 	}
 
 	void EditorLayer::UI_Titlebar() {

@@ -47,6 +47,14 @@ namespace Flameberry {
 		m_Camera.SetView_Direction(m_Position, m_Direction);
 	}
 
+	void EditorCameraController::SetMoveSpeed(float speed) {
+		m_MoveSpeed = glm::clamp(speed, MinMoveSpeed, MaxMoveSpeed);
+	}
+
+	void EditorCameraController::ScaleMoveSpeed(float steps) {
+		SetMoveSpeed(m_MoveSpeed * glm::pow(1.2f, steps));
+	}
+
 	bool EditorCameraController::OnUpdatePerspective(float delta) {
 		// Camera is mid-flight reaching to the framing position
 		// ...so no movements using mouse are allowed
@@ -80,12 +88,11 @@ namespace Flameberry {
 
 		Input::SetCursorMode(GLFW_CURSOR_DISABLED);
 
-		const float baseMoveSpeed = 10.5f;
 		const float acceleration = 15.0f;          // How fast you reach full speed
 		const float damping = 10.0f;               // How quickly you slow down
 		const float rotationSpeed = 0.6f * 0.002f; // You had 0.002f, so move it here
 
-		float currentMoveSpeed = baseMoveSpeed;
+		float currentMoveSpeed = m_MoveSpeed;
 		if (Input::IsKeyPressed(KeyCode::LeftShift) || Input::IsKeyPressed(KeyCode::RightShift)) currentMoveSpeed *= 2.0f;
 
 		// Movement Input
