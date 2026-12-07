@@ -28,6 +28,8 @@ namespace Flameberry {
 
 		void TitlebarNative::SetGradient(const glm::vec4& color) {}
 
+		void TitlebarNative::SetDragAreaHovered(bool hovered) {}
+
 		std::string OpenFile(const char* filter) {
 			OPENFILENAMEA ofn;
 			CHAR szFile[260] = { 0 };

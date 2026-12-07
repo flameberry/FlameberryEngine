@@ -16,6 +16,9 @@ namespace Flameberry {
 			static void SetPrimaryTitle(const std::string& title);
 			static void SetSecondaryTitle(const std::string& secondaryTitle);
 			static void SetGradient(const glm::vec4& color);
+			// Whether the mouse is over the custom titlebar's empty space, which moves the window like a native
+			// titlebar, while its widgets are left to the UI. Set every frame by the UI drawing the titlebar.
+			static void SetDragAreaHovered(bool hovered);
 		};
 
 		void CreateMenuBar();

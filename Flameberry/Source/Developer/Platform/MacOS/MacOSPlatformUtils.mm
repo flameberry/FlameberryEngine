@@ -1,6 +1,7 @@
 #include "Platform/PlatformUtils.h"
 
 #import <Cocoa/Cocoa.h>
+#import <objc/runtime.h>
 
 #import <string>
 
@@ -91,12 +92,73 @@ static std::function<void()> g_NewSceneCallback, g_SaveSceneCallback, g_SaveScen
 
 static MenuBar* g_MenuBar;
 
+// The window with the custom titlebar, and the state its clicks are handled with
+static NSWindow* g_TitlebarWindow = nil;
+static float g_TitlebarHeight = 0.0f;
+static bool g_IsTitlebarDragAreaHovered = false;
+static IMP g_GLFWMouseDown = nullptr;
+
 namespace Flameberry {
 
 	namespace Platform {
 
+		static bool IsWindowFullScreen(NSWindow* window);
+
+		// Does what a native titlebar does on a double-click, which is set in System Settings > Desktop & Dock
+		static void PerformTitlebarDoubleClickAction(NSWindow* window) {
+			NSString* action = [[NSUserDefaults standardUserDefaults] stringForKey:@"AppleActionOnDoubleClick"];
+			if ([action isEqualToString:@"Minimize"]) {
+				[window miniaturize:nil];
+			} else if (![action isEqualToString:@"None"]) {
+				// "Maximize" (Zoom) and "Fill", which zooming matches for a window without a set standard frame
+				[window zoom:nil];
+			}
+		}
+
+		// GLFW's view covers the window, including under the titlebar, as the content view is full size. So the custom
+		// titlebar is drawn in it, and it gets the titlebar's clicks instead of the native titlebar. These methods are
+		// replaced on GLFW's view class, as GLFW is a submodule.
+		static void HandleTitlebarClicksForGLFWView(NSView* glfwView) {
+			if (g_GLFWMouseDown) return; // Already replaced
+			Class viewClass = [glfwView class];
+
+			// AppKit lets a click on a transparent view under the titlebar move the window, and GLFW's view is transparent
+			// as the window is. That moved the window from anywhere on the titlebar, its menus included. The window is
+			// moved by mouseDown: below instead, only from the titlebar's empty space.
+			const char* types =
+				method_getTypeEncoding(class_getInstanceMethod([NSView class], @selector(mouseDownCanMoveWindow)));
+			class_addMethod(
+				viewClass, @selector(mouseDownCanMoveWindow), imp_implementationWithBlock(^BOOL(id) { return NO; }), types
+			);
+
+			Method mouseDown = class_getInstanceMethod(viewClass, @selector(mouseDown:));
+			g_GLFWMouseDown = method_setImplementation(
+				mouseDown, imp_implementationWithBlock(^(NSView* view, NSEvent* event) {
+				  NSWindow* window = view.window;
+				  // Within the titlebar's height as well, in case the mouse moved off the titlebar since the UI last
+				  // checked. The point is from the bottom of the window.
+				  const bool isInTitlebar = [event locationInWindow].y >= NSHeight(view.frame) - g_TitlebarHeight;
+				  if (window == g_TitlebarWindow && g_IsTitlebarDragAreaHovered && isInTitlebar
+				      && !IsWindowFullScreen(window)) {
+					  // Not passed on to GLFW, as the empty titlebar has nothing to click, and the window server would
+					  // keep the release of a drag
+					  if (event.clickCount == 2) {
+						  PerformTitlebarDoubleClickAction(window);
+					  } else {
+						  [window performWindowDragWithEvent:event];
+					  }
+					  return;
+				  }
+				  ((void (*)(id, SEL, NSEvent*))g_GLFWMouseDown)(view, @selector(mouseDown:), event);
+				})
+			);
+		}
+
 		void TitlebarNative::CreateForGLFWwindow(GLFWwindow* window, float titleBarHeight) {
 			NSWindow* nativeWindow = glfwGetCocoaWindow(window);
+			g_TitlebarWindow = nativeWindow;
+			g_TitlebarHeight = titleBarHeight;
+			HandleTitlebarClicksForGLFWView(nativeWindow.contentView);
 
 			[nativeWindow setTitlebarAppearsTransparent:YES];
 			nativeWindow.titleVisibility = NSWindowTitleHidden;
@@ -133,6 +195,10 @@ namespace Flameberry {
 		}
 
 		void TitlebarNative::SetGradient(const glm::vec4& color) {}
+
+		void TitlebarNative::SetDragAreaHovered(bool hovered) {
+			g_IsTitlebarDragAreaHovered = hovered;
+		}
 
 		void TitlebarNative::SetPrimaryTitle(const std::string& title) {}
 

@@ -8,6 +8,7 @@
 
 #include "Core/Algorithm.h"
 #include "ImGui/Theme.h"
+#include "Platform/PlatformUtils.h"
 
 namespace Flameberry::UI {
 
@@ -60,6 +61,12 @@ namespace Flameberry::UI {
 	}
 
 	void EndTitlebar() {
+		// The titlebar's empty space moves the window, and maximizes it on a double-click, like a native titlebar. Not
+		// while a menu is open, so that a click outside of it closes it first, like a native menu.
+		const bool isDragAreaHovered = g_UIState.IsTitlebarMenuBarOpen && ImGui::IsWindowHovered()
+		    && !ImGui::IsAnyItemHovered() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId);
+		Platform::TitlebarNative::SetDragAreaHovered(isDragAreaHovered);
+
 		if (g_UIState.IsTitlebarMenuBarOpen) ImGui::EndMenuBar();
 		ImGui::End();
 	}
