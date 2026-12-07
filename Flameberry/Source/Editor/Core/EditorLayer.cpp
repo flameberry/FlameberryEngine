@@ -879,34 +879,40 @@ namespace Flameberry {
 	}
 
 	void EditorLayer::UI_ViewportSettingsOverlay(const ImVec2& workPos, const ImVec2& workSize) {
-		ImVec2 window_pos;
-		window_pos.x = workPos.x + workSize.x - 1.5f * s_OverlayPadding - 2 * s_OverlayButtonSize.x;
-		window_pos.y = workPos.y + s_OverlayPadding;
+		// Anchored by its top right corner, so that it stays against the right edge whatever its width
+		const ImVec2 topRight(workPos.x + workSize.x - s_OverlayPadding, workPos.y + s_OverlayPadding);
 
-		UI_Overlay("##ViewportSettingsOverlay", window_pos, [=, this]() {
-			if (UI_OverlayIconButton("##ViewportSettingsButton", ICON_LC_SETTINGS))
-				ImGui::OpenPopup("##ViewportSettingsPopup");
+		UI_Overlay(
+			"##ViewportSettingsOverlay", topRight,
+			[=, this]() {
+				const auto gridColor = m_EnableGrid ? std::optional(Theme::AccentColor) : std::nullopt;
+				if (UI_OverlayIconButton("##DisplayGridButton", ICON_LC_GRID_3X3, gridColor)) m_EnableGrid = !m_EnableGrid;
+				if (ImGui::IsItemHovered()) ImGui::SetTooltip("Display grid (Cmd+G)");
 
-			if (ImGui::BeginPopup("##ViewportSettingsPopup")) {
-				{
-					// The overlay removes the spacing between its buttons. This is scoped so that it's popped before
-					// EndPopup(), as ImGui requires every window to pop what it pushed.
-					UI::ScopedStyleVariable itemSpacing(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 5.0f));
+				ImGui::SameLine();
+				if (UI_OverlayIconButton("##ViewportSettingsButton", ICON_LC_SETTINGS))
+					ImGui::OpenPopup("##ViewportSettingsPopup");
 
-					ImGui::Checkbox("Display Grid", &m_EnableGrid);
+				if (ImGui::BeginPopup("##ViewportSettingsPopup")) {
+					{
+						// The overlay removes the spacing between its buttons. This is scoped so that it's popped before
+						// EndPopup(), as ImGui requires every window to pop what it pushed.
+						UI::ScopedStyleVariable itemSpacing(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 5.0f));
 
-					float cameraSpeed = m_ActiveCameraController.GetMoveSpeed();
-					ImGui::SetNextItemWidth(100.0f);
-					if (ImGui::DragFloat(
-							"Camera Speed", &cameraSpeed, 0.01f, EditorCameraController::MinMoveSpeed,
-							EditorCameraController::MaxMoveSpeed, "%.2f", ImGuiSliderFlags_Logarithmic
-						))
-						m_ActiveCameraController.SetMoveSpeed(cameraSpeed);
-					if (ImGui::IsItemHovered()) ImGui::SetTooltip("Also changed by scrolling while flying the camera");
+						float cameraSpeed = m_ActiveCameraController.GetMoveSpeed();
+						ImGui::SetNextItemWidth(100.0f);
+						if (ImGui::DragFloat(
+								"Camera Speed", &cameraSpeed, 0.01f, EditorCameraController::MinMoveSpeed,
+								EditorCameraController::MaxMoveSpeed, "%.2f", ImGuiSliderFlags_Logarithmic
+							))
+							m_ActiveCameraController.SetMoveSpeed(cameraSpeed);
+						if (ImGui::IsItemHovered()) ImGui::SetTooltip("Also changed by scrolling while flying the camera");
+					}
+					ImGui::EndPopup();
 				}
-				ImGui::EndPopup();
-			}
-		});
+			},
+			ImVec2(1.0f, 0.0f)
+		);
 	}
 
 	void EditorLayer::UI_CameraSpeedOverlay() {
