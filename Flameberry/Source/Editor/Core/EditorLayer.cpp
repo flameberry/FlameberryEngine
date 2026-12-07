@@ -1,5 +1,6 @@
 #include "EditorLayer.h"
 
+#include <fstream>
 #include <optional>
 
 #include <fmt/format.h>
@@ -15,12 +16,16 @@
 #include "ImGuizmo/src/ImGuizmo.h"
 #include "Renderer/Framebuffer.h"
 #include "Core/UI.h"
+#include "Core/YamlUtils.h"
 #include "ImGui/ImGuiLayer.h"
 
 #include "Physics/Physics.h"
 #include "Renderer/ShaderLibrary.h"
 
 namespace Flameberry {
+
+	// Saved on exit and ignored by git, like the user's editor layout
+	constexpr static const char* s_UserSettingsPath = FBY_PROJECT_DIR "Flameberry/Config/UserEditorSettings.yaml";
 
 	EditorLayer::EditorLayer(const Ref<Project>& project)
 		: m_Project(project)
@@ -60,6 +65,8 @@ namespace Flameberry {
 		m_ContentBrowserPanel = CreateRef<ContentBrowserPanel>();
 		m_LogPanel = CreateRef<LogPanel>();
 		m_AssetRegistryPanel = CreateRef<AssetRegistryPanel>();
+
+		LoadUserSettings();
 
 		EditorContext::Create();
 
@@ -210,6 +217,8 @@ namespace Flameberry {
 	}
 
 	void EditorLayer::OnDestroy() {
+		SaveUserSettings();
+
 		EditorContext::Destroy();
 		PhysicsManager::Shutdown();
 		Renderer2D::Shutdown();
@@ -547,6 +556,70 @@ namespace Flameberry {
 		m_ActiveScene = scene;
 		m_SceneHierarchyPanel->SetContext(m_ActiveScene);
 		EditorContext::Get()->SelectedEntity = FEntity::Null;
+	}
+
+	void EditorLayer::LoadUserSettings() {
+		if (!std::filesystem::exists(s_UserSettingsPath)) return;
+
+		YAML::Node root;
+		try {
+			root = YAML::LoadFile(s_UserSettingsPath);
+		} catch (const YAML::Exception& e) {
+			FBY_WARN("Failed to load the editor settings, using the defaults: {}", e.what());
+			return;
+		}
+
+		// Every setting falls back to its default, so that settings added later don't break older files
+		m_ActiveCameraController.SetMoveSpeed(root["CameraSpeed"].as<float>(m_ActiveCameraController.GetMoveSpeed()));
+
+		if (const YAML::Node gizmo = root["Gizmo"]) {
+			auto& settings = m_GizmoSettings;
+			settings.WorldSpace = gizmo["WorldSpace"].as<bool>(settings.WorldSpace);
+			settings.Snap = gizmo["Snap"].as<bool>(settings.Snap);
+			settings.TranslateSnap = gizmo["TranslateSnap"].as<float>(settings.TranslateSnap);
+			settings.RotateSnap = gizmo["RotateSnap"].as<float>(settings.RotateSnap);
+			settings.ScaleSnap = gizmo["ScaleSnap"].as<float>(settings.ScaleSnap);
+		}
+
+		if (const YAML::Node panels = root["OpenPanels"]) {
+			const auto loadPanel = [&panels](const char* key, auto& panel) {
+				panel.SetOpen(panels[key].as<bool>(panel.IsOpen()));
+			};
+			loadPanel("SceneHierarchy", *m_SceneHierarchyPanel);
+			loadPanel("Inspector", *m_SceneHierarchyPanel->GetInspectorPanel());
+			loadPanel("ContentBrowser", *m_ContentBrowserPanel);
+			m_IsRendererPanelOpen = panels["Renderer"].as<bool>(m_IsRendererPanelOpen);
+			loadPanel("AssetRegistry", *m_AssetRegistryPanel);
+			loadPanel("Logs", *m_LogPanel);
+		}
+	}
+
+	void EditorLayer::SaveUserSettings() const {
+		YAML::Emitter out;
+		out << YAML::BeginMap;
+		out << YAML::Key << "CameraSpeed" << YAML::Value << m_ActiveCameraController.GetMoveSpeed();
+
+		out << YAML::Key << "Gizmo" << YAML::Value << YAML::BeginMap;
+		out << YAML::Key << "WorldSpace" << YAML::Value << m_GizmoSettings.WorldSpace;
+		out << YAML::Key << "Snap" << YAML::Value << m_GizmoSettings.Snap;
+		out << YAML::Key << "TranslateSnap" << YAML::Value << m_GizmoSettings.TranslateSnap;
+		out << YAML::Key << "RotateSnap" << YAML::Value << m_GizmoSettings.RotateSnap;
+		out << YAML::Key << "ScaleSnap" << YAML::Value << m_GizmoSettings.ScaleSnap;
+		out << YAML::EndMap;
+
+		out << YAML::Key << "OpenPanels" << YAML::Value << YAML::BeginMap;
+		out << YAML::Key << "SceneHierarchy" << YAML::Value << m_SceneHierarchyPanel->IsOpen();
+		out << YAML::Key << "Inspector" << YAML::Value << m_SceneHierarchyPanel->GetInspectorPanel()->IsOpen();
+		out << YAML::Key << "ContentBrowser" << YAML::Value << m_ContentBrowserPanel->IsOpen();
+		out << YAML::Key << "Renderer" << YAML::Value << m_IsRendererPanelOpen;
+		out << YAML::Key << "AssetRegistry" << YAML::Value << m_AssetRegistryPanel->IsOpen();
+		out << YAML::Key << "Logs" << YAML::Value << m_LogPanel->IsOpen();
+		out << YAML::EndMap;
+
+		out << YAML::EndMap;
+
+		std::ofstream fout(s_UserSettingsPath);
+		fout << out.c_str();
 	}
 
 	void EditorLayer::UI_Menubar() {

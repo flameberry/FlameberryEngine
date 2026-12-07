@@ -55,6 +55,9 @@ namespace Flameberry {
 		void OnScenePlay();
 		void OnSceneSimulate();
 
+		void LoadUserSettings();
+		void SaveUserSettings() const;
+
 		void UI_Titlebar();
 		void UI_Menubar();
 		void UI_MenubarMenus();
