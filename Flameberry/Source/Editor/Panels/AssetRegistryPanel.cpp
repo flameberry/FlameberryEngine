@@ -15,6 +15,7 @@
 #include "Core/UI.h"
 #include "Project/Project.h"
 #include "ImGui/Theme.h"
+#include "ImGui/ImGuiLayer.h"
 
 namespace Flameberry {
 
@@ -139,7 +140,9 @@ namespace Flameberry {
 				"Handle", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_DefaultHide, 170.0f,
 				AssetRegistryColumn_Handle
 			);
+			ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 0.0f);
 			ImGui::TableHeadersRow();
+			ImGui::PopFont();
 
 			// The rows are gathered every frame, so they are sorted every frame too
 			if (const ImGuiTableSortSpecs* sortSpecs = ImGui::TableGetSortSpecs()) {

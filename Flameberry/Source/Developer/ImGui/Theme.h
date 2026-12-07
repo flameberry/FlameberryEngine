@@ -23,7 +23,8 @@ namespace Flameberry {
 		static constexpr ImVec4 ImGuiTitleBg = ThemeUtils::Gray(21);
 		static constexpr ImVec4 WindowBgDark = ThemeUtils::Gray(27);
 		static constexpr ImVec4 WindowBg = ThemeUtils::Gray(34);
-		static constexpr ImVec4 PopupBg = ThemeUtils::Gray(30);
+		// Popups are lighter than the panels they open over, so that they read as raised above them
+		static constexpr ImVec4 PopupBg = ThemeUtils::Gray(40);
 		static constexpr ImVec4 HeaderBg = ThemeUtils::Gray(44);
 		static constexpr ImVec4 HeaderBgHovered = ThemeUtils::Gray(54);
 		static constexpr ImVec4 HeaderBgActive = ThemeUtils::Gray(60);

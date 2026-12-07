@@ -30,6 +30,8 @@ namespace Flameberry {
 
 		// The icon font by itself, which the regular font also contains, merged in to line up with text
 		static ImFont* GetIconFont() { return s_IconFont; }
+		// The default font's SemiBold weight, for headers and titles. Push it with a size of 0 to keep the current size.
+		static ImFont* GetSemiBoldFont() { return s_SemiBoldFont; }
 
 	private:
 		void SetupImGuiStyle();
@@ -37,6 +39,7 @@ namespace Flameberry {
 
 	private:
 		inline static ImFont* s_IconFont = nullptr;
+		inline static ImFont* s_SemiBoldFont = nullptr;
 
 		bool m_BlockEvents = false, m_ShouldResetLayout = false;
 		VkRenderPass m_ImGuiLayerRenderPass;

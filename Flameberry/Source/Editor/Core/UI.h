@@ -60,6 +60,8 @@ namespace Flameberry {
 
 		// Button filled with the accent color, for the main action of a panel or dialog
 		bool PrimaryButton(const char* label, const ImVec2& size = ImVec2(0.0f, 0.0f));
+		// A button of just an icon, flat and muted until hovered, so that toolbars and rows of them stay quiet
+		bool IconButton(const char* icon, const ImVec2& size = ImVec2(0.0f, 0.0f));
 
 		bool ProjectRegistryEntryItem(const char* name, const char* path, bool missing = false);
 

@@ -7,6 +7,7 @@
 #include "Core/EditorContext.h"
 #include "Core/UI.h"
 #include "ECS/Components.h"
+#include "ImGui/ImGuiLayer.h"
 
 namespace Flameberry {
 
@@ -74,7 +75,9 @@ namespace Flameberry {
 					ImGui::GetWindowWidth() / 4.5f
 				);
 
+				ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 0.0f);
 				ImGui::TableHeadersRow();
+				ImGui::PopFont();
 				{
 					UI::ScopedStyleVariable cellPadding(ImGuiStyleVar_CellPadding, ImVec2(0, 1));
 					UI::ScopedStyleVariable indentSpacing(ImGuiStyleVar_IndentSpacing, 12.0f);
@@ -328,7 +331,9 @@ namespace Flameberry {
 				}
 			}
 
+			ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 0.0f);
 			ImGui::SeparatorText("3D");
+			ImGui::PopFont();
 
 			if (ImGui::MenuItem(ICON_LC_SQUARE "\tEmpty")) {
 				const auto entity = m_Context->CreateEntityWithTagTransformAndParent("Empty", parent);
@@ -350,7 +355,9 @@ namespace Flameberry {
 				EditorContext::Get()->SelectedEntity = entity;
 			}
 
+			ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 0.0f);
 			ImGui::SeparatorText("Lighting");
+			ImGui::PopFont();
 
 			if (ImGui::BeginMenu("Light")) {
 				if (ImGui::MenuItem(ICON_LC_SUNRISE "\tSky Light")) {

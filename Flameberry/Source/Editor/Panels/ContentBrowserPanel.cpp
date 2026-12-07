@@ -6,6 +6,7 @@
 #include "Core/UI.h"
 #include "Project/Project.h"
 #include "imgui.h"
+#include "ImGui/ImGuiLayer.h"
 
 #define FBY_BACK_ARROW_ICON 0
 #define FBY_FORWARD_ARROW_ICON 1
@@ -231,11 +232,11 @@ namespace Flameberry {
 
 		constexpr float arrowSize = 14.0f;
 
-		if (ImGui::Button(ICON_LC_ARROW_LEFT) && m_CurrentDirectory != "Content")
+		if (UI::IconButton(ICON_LC_ARROW_LEFT) && m_CurrentDirectory != "Content")
 			m_CurrentDirectory = m_CurrentDirectory.parent_path();
 		ImGui::SameLine();
 
-		if (ImGui::Button(ICON_LC_ARROW_RIGHT) && m_CurrentDirectory != "Content")
+		if (UI::IconButton(ICON_LC_ARROW_RIGHT) && m_CurrentDirectory != "Content")
 			m_CurrentDirectory = m_CurrentDirectory.parent_path();
 		ImGui::SameLine();
 
@@ -256,8 +257,7 @@ namespace Flameberry {
 		ImGui::SameLine();
 		ImGui::SetCursorPosX(ImGui::GetWindowSize().x - totalIconWidth);
 
-		ImGui::Button(ICON_LC_SETTINGS);
-		if (ImGui::IsItemClicked()) ImGui::OpenPopup("##ContentBrowserPanelSettingsPopup");
+		if (UI::IconButton(ICON_LC_SETTINGS)) ImGui::OpenPopup("##ContentBrowserPanelSettingsPopup");
 
 		if (ImGui::BeginPopup("##ContentBrowserPanelSettingsPopup")) {
 			ImGui::PushItemWidth(50.0f);
@@ -543,7 +543,7 @@ namespace Flameberry {
 		}
 		if (!isOpen) return;
 
-		ImGui::PushFont(nullptr, 18.0f);
+		ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 18.0f);
 		ImGui::TextUnformatted("New Material");
 		ImGui::PopFont();
 		{

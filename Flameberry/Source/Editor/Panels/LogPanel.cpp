@@ -8,6 +8,7 @@
 #include "Core/UI.h"
 #include "ImGui/Theme.h"
 #include "Renderer/Texture2D.h"
+#include "ImGui/ImGuiLayer.h"
 
 namespace Flameberry {
 
@@ -37,10 +38,7 @@ namespace Flameberry {
 
 	}
 
-	LogPanel::LogPanel()
-		: m_InfoIcon(Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/info.png"))
-		, m_WarningIcon(Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/warning.png"))
-		, m_ErrorIcon(Texture2D::TryGetOrLoadTexture(FBY_PROJECT_DIR "Flameberry/Assets/Icons/error.png")) {}
+	LogPanel::LogPanel() = default;
 
 	void LogPanel::OnUIRender() {
 		if (!m_Open) return;
@@ -59,7 +57,9 @@ namespace Flameberry {
 				ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_WidthFixed, 80);
 				ImGui::TableSetupColumn("Timestamp", ImGuiTableColumnFlags_WidthFixed, 80);
 				ImGui::TableSetupColumn("Message", ImGuiTableColumnFlags_WidthStretch);
+				ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 0.0f);
 				ImGui::TableHeadersRow();
+				ImGui::PopFont();
 
 				{
 					UI::ScopedStyleVariable padding(
@@ -96,7 +96,7 @@ namespace Flameberry {
 
 		ImGui::SameLine();
 
-		if (ImGui::Button(ICON_LC_SETTINGS)) ImGui::OpenPopup("Options");
+		if (UI::IconButton(ICON_LC_SETTINGS)) ImGui::OpenPopup("Options");
 
 		ImGui::SameLine();
 
@@ -106,41 +106,56 @@ namespace Flameberry {
 
 		ImGui::SameLine();
 
-		// Calculate total width of buttons
-		float buttonSize = ImGui::CalcTextSize(ICON_LC_TRIANGLE_ALERT).x * 1.5f;
-		float spacing = ImGui::GetStyle().ItemSpacing.x;
-		float buttonWidth =
-			buttonSize * 3 + ImGui::GetStyle().FramePadding.x * 2 * 3 + spacing * 2; // 3 buttons = 2 spacings
+		// A toggle for each level, showing how many logs there are of it, aligned to the right end of the toolbar
+		size_t counts[3] = {};
+		for (const EditorLogEntry& log : m_Logs) counts[(int)log.LogLevel - 1]++;
 
-		// Move to right
-		float rightAlignX = ImGui::GetContentRegionAvail().x - buttonWidth;
-		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + rightAlignX);
+		struct LevelFilter {
+			const char* Id;
+			const char* Icon;
+			ImVec4 Color;
+			const char* Name;
+			bool* Shown;
+		};
+		const LevelFilter filters[] = {
+			{ "##InfoFilter", ICON_LC_INFO, Theme::InfoColor, "info", &m_FilterInfo },
+			{ "##WarningFilter", ICON_LC_TRIANGLE_ALERT, Theme::WarningColor, "warning", &m_FilterWarning },
+			{ "##ErrorFilter", ICON_LC_CIRCLE_X, Theme::ErrorColor, "error", &m_FilterError },
+		};
 
-		if (ImGui::ImageButton(
-				"##Info", (ImTextureID)m_InfoIcon->CreateOrGetImGuiDescriptorSet(), ImVec2(buttonSize, buttonSize),
-				ImVec2(0, 0), ImVec2(1, 1), ImVec4(0, 0, 0, 0),
-				m_FilterInfo ? ImVec4(1, 1, 1, 1) : ImVec4(0.5f, 0.5f, 0.5f, 1.0f)
-			)) {
-			m_FilterInfo = !m_FilterInfo;
+		const ImGuiStyle& style = ImGui::GetStyle();
+		constexpr float iconGap = 5.0f;
+		std::string countLabels[3];
+		float widths[3], totalWidth = style.ItemSpacing.x * 2.0f;
+		for (int i = 0; i < 3; i++) {
+			countLabels[i] = std::to_string(counts[i]);
+			widths[i] = ImGui::CalcTextSize(filters[i].Icon).x + iconGap + ImGui::CalcTextSize(countLabels[i].c_str()).x
+			    + style.FramePadding.x * 2.0f;
+			totalWidth += widths[i];
 		}
+		const float rightAlignX = ImGui::GetContentRegionAvail().x - totalWidth;
+		if (rightAlignX > 0.0f) ImGui::SetCursorPosX(ImGui::GetCursorPosX() + rightAlignX);
 
-		ImGui::SameLine();
+		for (int i = 0; i < 3; i++) {
+			const LevelFilter& filter = filters[i];
+			const bool shown = *filter.Shown;
+			{
+				// Shown pressed in while the level's logs are shown
+				UI::ScopedStyleColor button(ImGuiCol_Button, shown ? Theme::ButtonBg : ImVec4(0, 0, 0, 0));
+				if (ImGui::Button(filter.Id, ImVec2(widths[i], 0.0f))) *filter.Shown = !shown;
+			}
+			if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s %s logs", shown ? "Hide" : "Show", filter.Name);
 
-		if (ImGui::ImageButton(
-				"##Warning", (ImTextureID)m_WarningIcon->CreateOrGetImGuiDescriptorSet(), ImVec2(buttonSize, buttonSize),
-				ImVec2(0, 0), ImVec2(1, 1), ImVec4(0, 0, 0, 0),
-				m_FilterWarning ? ImVec4(1, 1, 1, 1) : ImVec4(0.5f, 0.5f, 0.5f, 1.0f)
-			)) {
-			m_FilterWarning = !m_FilterWarning;
-		}
+			// The icon in its level's color and the count, both faded while the level's logs are hidden
+			ImDrawList* drawList = ImGui::GetWindowDrawList();
+			const ImVec2 textPos = ImGui::GetItemRectMin() + style.FramePadding;
+			drawList->AddText(textPos, ImGui::GetColorU32(shown ? filter.Color : Theme::TextDisabled), filter.Icon);
+			drawList->AddText(
+				textPos + ImVec2(ImGui::CalcTextSize(filter.Icon).x + iconGap, 0.0f),
+				ImGui::GetColorU32(shown ? Theme::TextColor : Theme::TextDisabled), countLabels[i].c_str()
+			);
 
-		ImGui::SameLine();
-		if (ImGui::ImageButton(
-				"##Error", (ImTextureID)m_ErrorIcon->CreateOrGetImGuiDescriptorSet(), ImVec2(buttonSize, buttonSize),
-				ImVec2(0, 0), ImVec2(1, 1), ImVec4(0, 0, 0, 0),
-				m_FilterError ? ImVec4(1, 1, 1, 1) : ImVec4(0.5f, 0.5f, 0.5f, 1.0f)
-			)) {
-			m_FilterError = !m_FilterError;
+			if (i < 2) ImGui::SameLine();
 		}
 
 		ImGui::Separator();

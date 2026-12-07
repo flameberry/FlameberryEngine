@@ -71,8 +71,6 @@ namespace Flameberry {
 			 m_FilterWarning = true, m_FilterError = true;
 
 		std::string m_SearchInputBuffer;
-
-		Ref<Texture2D> m_InfoIcon, m_WarningIcon, m_ErrorIcon;
 	};
 
 }

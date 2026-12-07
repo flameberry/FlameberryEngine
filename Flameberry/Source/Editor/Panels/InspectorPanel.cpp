@@ -13,6 +13,7 @@
 #include "Renderer/Renderer.h"
 #include "Renderer/Skymap.h"
 #include "imgui.h"
+#include "ImGui/ImGuiLayer.h"
 
 namespace Flameberry {
 
@@ -47,7 +48,7 @@ namespace Flameberry {
 				ImVec2(ImGui::GetCursorPos().x + windowPadding.x, ImGui::GetCursorPos().y + windowPadding.y)
 			);
 
-			ImGui::PushFont(NULL, 18.0f);
+			ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 18.0f);
 			ImGui::Text("%s", tag.Tag.c_str());
 			ImGui::PopFont();
 
@@ -358,10 +359,12 @@ namespace Flameberry {
 				auto staticMesh = AssetManager::GetAsset<StaticMesh>(mesh.MeshHandle);
 				if (!staticMesh) return;
 
+				ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 0.0f);
 				bool is_open = ImGui::CollapsingHeader(
 					ICON_LC_DRIBBBLE " Materials",
 					ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_FramePadding
 				);
+				ImGui::PopFont();
 
 				if (is_open) {
 					const uint32_t limit = glm::min<uint32_t>(staticMesh->GetSubMeshes().size(), 8);
@@ -436,8 +439,7 @@ namespace Flameberry {
 
 							ImGui::TableNextColumn();
 
-							if (ImGui::Button(ICON_LC_FOLDER_SEARCH, ImVec2(0.0f, 0.0f)))
-								UI::OpenSelectionWidget("##MaterialSelectionWidget");
+							if (UI::IconButton(ICON_LC_FOLDER_SEARCH)) UI::OpenSelectionWidget("##MaterialSelectionWidget");
 
 							if (UI::BeginSelectionWidget(
 									"##MaterialSelectionWidget", "Select Material", &m_SearchInputBuffer2
@@ -465,7 +467,7 @@ namespace Flameberry {
 							}
 
 							ImGui::TableNextColumn();
-							if (ImGui::Button(ICON_LC_ROTATE_CCW)) mesh.OverridenMaterialTable.erase(submeshIndex);
+							if (UI::IconButton(ICON_LC_ROTATE_CCW)) mesh.OverridenMaterialTable.erase(submeshIndex);
 
 							ImGui::PopID();
 

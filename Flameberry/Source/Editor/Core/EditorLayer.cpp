@@ -884,7 +884,7 @@ namespace Flameberry {
 				{
 					// The overlay removes the spacing between its buttons. This is scoped so that it's popped before
 					// EndPopup(), as ImGui requires every window to pop what it pushed.
-					UI::ScopedStyleVariable itemSpacing(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 5.0f));
+					UI::ScopedStyleVariable itemSpacing(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 4.0f));
 
 					ImGui::Checkbox("Snap", &m_GizmoSettings.Snap);
 					ImGui::PushItemWidth(100.0f);
@@ -970,7 +970,7 @@ namespace Flameberry {
 					{
 						// The overlay removes the spacing between its buttons. This is scoped so that it's popped before
 						// EndPopup(), as ImGui requires every window to pop what it pushed.
-						UI::ScopedStyleVariable itemSpacing(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 5.0f));
+						UI::ScopedStyleVariable itemSpacing(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 4.0f));
 
 						float cameraSpeed = m_ActiveCameraController.GetMoveSpeed();
 						ImGui::SetNextItemWidth(100.0f);
@@ -1104,7 +1104,10 @@ namespace Flameberry {
 			if (ImGui::BeginTabItem("Settings")) {
 				constexpr ImGuiTreeNodeFlags collapsingHeaderFlags =
 					ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_Framed;
-				if (ImGui::CollapsingHeader("Scene Renderer", collapsingHeaderFlags)) {
+				ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 0.0f);
+				const bool isSceneRendererOpen = ImGui::CollapsingHeader("Scene Renderer", collapsingHeaderFlags);
+				ImGui::PopFont();
+				if (isSceneRendererOpen) {
 					if (UI::BeginKeyValueTable("##RendererSettings_Attributes", 0, 140.0f)) {
 						auto& settings = m_SceneRenderer->GetRendererSettingsRef();
 

@@ -9,6 +9,7 @@
 #include "Core/Algorithm.h"
 #include "ImGui/Theme.h"
 #include "Platform/PlatformUtils.h"
+#include "ImGui/ImGuiLayer.h"
 
 namespace Flameberry::UI {
 
@@ -329,6 +330,14 @@ namespace Flameberry::UI {
 		return ImGui::Button(label, size);
 	}
 
+	bool IconButton(const char* icon, const ImVec2& size) {
+		// Whether the button is hovered is only known once it's submitted, so the icon follows the previous frame
+		const bool wasHovered = GImGui->HoveredIdPreviousFrame == ImGui::GetID(icon);
+		ScopedStyleColor button(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+		ScopedStyleColor text(ImGuiCol_Text, Theme::TextMuted, !wasHovered);
+		return ImGui::Button(icon, size);
+	}
+
 	bool ProjectRegistryEntryItem(const char* name, const char* path, bool missing) {
 		constexpr float padding = 10.0f, badgeSize = 36.0f, rounding = 6.0f;
 		const float width = ImGui::GetContentRegionAvail().x, height = badgeSize + 2.0f * padding;
@@ -361,7 +370,7 @@ namespace Flameberry::UI {
 		);
 		{
 			const char initial[2] = { name[0] ? (char)toupper(name[0]) : '?', '\0' };
-			ImGui::PushFont(nullptr, 18.0f);
+			ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 18.0f);
 			const ImVec2 initialSize = ImGui::CalcTextSize(initial);
 			drawList->AddText(
 				badgeMin + (ImVec2(badgeSize, badgeSize) - initialSize) * 0.5f,

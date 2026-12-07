@@ -73,7 +73,7 @@ namespace Flameberry {
 				}
 
 				ImGui::SameLine();
-				if (ImGui::Button(ICON_LC_FOLDER_SEARCH)) {
+				if (UI::IconButton(ICON_LC_FOLDER_SEARCH)) {
 					RefreshMaterialFilePaths();
 					UI::OpenSelectionWidget("##MaterialEditorSelectionWidget");
 				}

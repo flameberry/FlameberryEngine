@@ -7,6 +7,7 @@
 #include "Flameberry.h"
 #include "MaterialEditorPanel.h"
 #include "imgui.h"
+#include "ImGui/ImGuiLayer.h"
 
 namespace Flameberry {
 
@@ -67,11 +68,13 @@ namespace Flameberry {
 			constexpr ImGuiTreeNodeFlags headerFlags = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth
 			    | ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_AllowOverlap;
 
+			ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 0.0f);
 			const bool open = ImGui::CollapsingHeader(name, headerFlags);
+			ImGui::PopFont();
 			ImGui::PopStyleVar();
 
 			ImGui::SameLine(contentRegionAvail.x - lineHeight);
-			ImGui::Button(ICON_LC_SETTINGS, ImVec2(lineHeight, lineHeight));
+			UI::IconButton(ICON_LC_SETTINGS, ImVec2(lineHeight, lineHeight));
 			ImGui::PopStyleVar();
 
 			bool shouldRemoveComp = false;

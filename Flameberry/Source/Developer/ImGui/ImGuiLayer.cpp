@@ -71,6 +71,14 @@ namespace Flameberry {
 			FBY_PROJECT_DIR "Flameberry/Assets/Fonts/lucide/lucide.ttf", fontSize, &standaloneIconFontConfig, iconRanges
 		);
 
+		// SemiBold, for headers and titles, with the icons merged in the same way as the default font
+		s_SemiBoldFont = io.Fonts->AddFontFromFileTTF(
+			FBY_PROJECT_DIR "Flameberry/Assets/Fonts/inter/Inter-SemiBold.ttf", fontSize, &config
+		);
+		io.Fonts->AddFontFromFileTTF(
+			FBY_PROJECT_DIR "Flameberry/Assets/Fonts/lucide/lucide.ttf", fontSize, &iconFontConfig, iconRanges
+		);
+
 		// Scaling for high DPI monitors (the content scale is always 1 on macOS, which uses the framebuffer scale
 		// instead) Fonts and viewports follow DPI changes automatically, but style sizes are baked here once
 		// The style is set up first, so that its sizes get scaled too
@@ -304,9 +312,9 @@ namespace Flameberry {
 
 		// Sizes
 		style.WindowPadding = ImVec2(8, 8);
-		style.FramePadding = ImVec2(6, 4);
+		style.FramePadding = ImVec2(6, 3);
 		style.CellPadding = ImVec2(8, 3);
-		style.ItemSpacing = ImVec2(8, 5);
+		style.ItemSpacing = ImVec2(8, 4);
 		style.ItemInnerSpacing = ImVec2(6, 4);
 		style.IndentSpacing = 16;
 		style.ScrollbarSize = 10;

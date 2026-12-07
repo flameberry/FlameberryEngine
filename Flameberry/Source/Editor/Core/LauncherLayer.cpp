@@ -5,6 +5,7 @@
 #include "Core/UI.h"
 #include "ImGui/Theme.h"
 #include "Project/ProjectRegistry.h"
+#include "ImGui/ImGuiLayer.h"
 
 namespace Flameberry {
 
@@ -97,7 +98,7 @@ namespace Flameberry {
 			const float textBlockHeight = 2.0f * ImGui::GetFontSize() + 2.0f;
 			ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 0.5f * (logoSize - textBlockHeight - 2.0f));
 			ImGui::BeginGroup();
-			ImGui::PushFont(nullptr, 17.0f);
+			ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 17.0f);
 			ImGui::TextUnformatted("Flameberry");
 			ImGui::PopFont();
 			UI::ScopedStyleColor textColor(ImGuiCol_Text, Theme::TextMuted);
@@ -138,7 +139,7 @@ namespace Flameberry {
 			ImGui::BeginChild("##RecentProjects", ImVec2(0.0f, 0.0f), ImGuiChildFlags_AlwaysUseWindowPadding);
 		}
 
-		ImGui::PushFont(nullptr, 18.0f);
+		ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 18.0f);
 		ImGui::TextUnformatted("Recent Projects");
 		ImGui::PopFont();
 
@@ -190,7 +191,7 @@ namespace Flameberry {
 		}
 		if (!isOpen) return;
 
-		ImGui::PushFont(nullptr, 18.0f);
+		ImGui::PushFont(ImGuiLayer::GetSemiBoldFont(), 18.0f);
 		ImGui::TextUnformatted("New Project");
 		ImGui::PopFont();
 		{
