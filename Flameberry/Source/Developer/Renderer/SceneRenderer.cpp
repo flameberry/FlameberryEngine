@@ -739,6 +739,7 @@ namespace Flameberry {
 		pipelineSpec.Samples = RenderCommand::GetMaxUsableSampleCount(VulkanContext::GetPhysicalDevice());
 
 		pipelineSpec.BlendingEnable = true;
+		pipelineSpec.CullMode = VK_CULL_MODE_NONE;
 
 		pipelineSpec.StencilTestEnable = true;
 		pipelineSpec.StencilOpState.failOp = VK_STENCIL_OP_KEEP;
