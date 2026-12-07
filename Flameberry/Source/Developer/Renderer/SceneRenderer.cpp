@@ -1112,7 +1112,10 @@ namespace Flameberry {
 							Renderer2D::AddAABB(submesh.AABB, modelMatrix, glm::vec4(1, 1, 0, 1));
 
 						// Skip processing the mesh if it is out of the camera frustum
-						if (!IsAABBInsideFrustum(submesh.AABB, modelMatrix, cameraFrustum)) continue;
+						if (!IsAABBInsideFrustum(submesh.AABB, modelMatrix, cameraFrustum)) {
+							submeshIndex++;
+							continue;
+						}
 					}
 
 					// The Assumption here is every mesh loaded will have a Material, i.e. materialAsset won't be
