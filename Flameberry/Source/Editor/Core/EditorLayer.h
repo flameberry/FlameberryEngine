@@ -16,6 +16,12 @@ namespace Flameberry {
 		Simulate = 2,
 	};
 
+	struct GizmoSettings {
+		bool WorldSpace = false; // Whether the gizmo is aligned to the world axes instead of the entity's
+		bool Snap = false;       // Holding Ctrl while dragging inverts this
+		float TranslateSnap = 0.5f, RotateSnap = 15.0f, ScaleSnap = 0.1f; // Rotation is in degrees
+	};
+
 	class EditorLayer : public Layer {
 	public:
 		EditorLayer(const Ref<Project>& project);
@@ -78,6 +84,8 @@ namespace Flameberry {
 		bool m_IsCameraMoving = false, m_IsGizmoActive = false, m_IsGizmoHovered = false;
 		bool m_IsMousePickingBufferReady = false, m_DidViewportBegin = true, m_IsAnyOverlayHovered = false;
 		bool m_EnableGrid = true, m_IsRendererPanelOpen = true;
+
+		GizmoSettings m_GizmoSettings;
 
 		// This is to store the viewport size to be rendered to for high dpi/retina displays
 		glm::vec2 m_RenderViewportSize{ 1280, 720 };

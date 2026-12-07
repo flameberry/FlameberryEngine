@@ -698,17 +698,21 @@ namespace Flameberry {
 			auto& transformComp = m_ActiveScene->GetRegistry()->GetComponent<TransformComponent>(selectedEntity);
 			glm::mat4 globalTransform = transformComp.GlobalTransform;
 
-			float snapValue =
-				Input::IsKeyPressed(KeyCode::LeftControl) ? 0.1f : (Input::IsKeyPressed(KeyCode::LeftShift) ? 1.0f : 0.0f);
-			const bool snap = (snapValue != 0.0f);
+			// Holding Ctrl inverts snapping for the drag
+			const bool isCtrlDown = Input::IsKeyPressed(KeyCode::LeftControl) || Input::IsKeyPressed(KeyCode::RightControl);
+			const bool snap = m_GizmoSettings.Snap != isCtrlDown;
 
-			if (m_GizmoType == ImGuizmo::OPERATION::ROTATE) snapValue = 45.0f;
+			float snapValue = m_GizmoSettings.TranslateSnap;
+			if (m_GizmoType == ImGuizmo::OPERATION::ROTATE) snapValue = m_GizmoSettings.RotateSnap;
+			else if (m_GizmoType == ImGuizmo::OPERATION::SCALE)
+				snapValue = m_GizmoSettings.ScaleSnap;
 
 			float snapValues[3] = { snapValue, snapValue, snapValue };
 
 			ImGuizmo::Manipulate(
 				glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), (ImGuizmo::OPERATION)m_GizmoType,
-				ImGuizmo::LOCAL, glm::value_ptr(globalTransform), nullptr, snap ? snapValues : nullptr
+				m_GizmoSettings.WorldSpace ? ImGuizmo::WORLD : ImGuizmo::LOCAL, glm::value_ptr(globalTransform), nullptr,
+				snap ? snapValues : nullptr
 			);
 
 			m_IsGizmoHovered = ImGuizmo::IsOver();
@@ -773,6 +777,51 @@ namespace Flameberry {
 			gizmoModeButton("##RotateModeButton", ICON_LC_ROTATE_3D, ImGuizmo::OPERATION::ROTATE);
 			ImGui::SameLine();
 			gizmoModeButton("##ScaleModeButton", ICON_LC_SCALE_3D, ImGuizmo::OPERATION::SCALE);
+
+			// A divider between the tools and the gizmo's settings, in the middle of the gap between them
+			ImGui::SameLine(0.0f, s_OverlayPadding);
+			{
+				const ImVec2 cursor = ImGui::GetCursorScreenPos();
+				const float x = IM_ROUND(cursor.x - s_OverlayPadding * 0.5f);
+				const float buttonHeight = s_OverlayButtonSize.y + ImGui::GetStyle().FramePadding.y * 2.0f;
+				// Faded text color, as it shows on any background the translucent overlay is over
+				ImGui::GetWindowDrawList()->AddLine(
+					ImVec2(x, cursor.y + buttonHeight * 0.25f), ImVec2(x, cursor.y + buttonHeight * 0.75f),
+					ImGui::GetColorU32(ImGuiCol_Text, 0.3f)
+				);
+			}
+			if (UI_OverlayIconButton("##GizmoSpace", m_GizmoSettings.WorldSpace ? ICON_LC_GLOBE : ICON_LC_BOX))
+				m_GizmoSettings.WorldSpace = !m_GizmoSettings.WorldSpace;
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip(
+					m_GizmoSettings.WorldSpace ? "World space (click for local)" : "Local space (click for world)"
+				);
+
+			ImGui::SameLine();
+			const auto snapColor = m_GizmoSettings.Snap ? std::optional(Theme::AccentColor) : std::nullopt;
+			if (UI_OverlayIconButton("##GizmoSnap", ICON_LC_MAGNET, snapColor)) m_GizmoSettings.Snap = !m_GizmoSettings.Snap;
+			if (ImGui::IsItemHovered()) ImGui::SetTooltip("Snapping (hold Ctrl while dragging to invert it)");
+
+			ImGui::SameLine();
+			if (UI_OverlayIconButton("##GizmoSnapSettings", ICON_LC_CHEVRON_DOWN))
+				ImGui::OpenPopup("##GizmoSnapSettingsPopup");
+			if (ImGui::IsItemHovered()) ImGui::SetTooltip("Snap settings");
+
+			if (ImGui::BeginPopup("##GizmoSnapSettingsPopup")) {
+				{
+					// The overlay removes the spacing between its buttons. This is scoped so that it's popped before
+					// EndPopup(), as ImGui requires every window to pop what it pushed.
+					UI::ScopedStyleVariable itemSpacing(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 5.0f));
+
+					ImGui::Checkbox("Snap", &m_GizmoSettings.Snap);
+					ImGui::PushItemWidth(100.0f);
+					ImGui::DragFloat("Translate", &m_GizmoSettings.TranslateSnap, 0.01f, 0.001f, 100.0f, "%.3f");
+					ImGui::DragFloat("Rotate", &m_GizmoSettings.RotateSnap, 0.5f, 0.1f, 180.0f, "%.1f\u00B0");
+					ImGui::DragFloat("Scale", &m_GizmoSettings.ScaleSnap, 0.01f, 0.001f, 10.0f, "%.3f");
+					ImGui::PopItemWidth();
+				}
+				ImGui::EndPopup();
+			}
 		});
 	}
 
